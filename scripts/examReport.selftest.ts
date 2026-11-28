@@ -254,7 +254,7 @@ const testTestExams = Array.from({ length: 10 }, (_, i) => ({
 }))
 assert.equal(countExamsWithoutTopics(testTestExams), 0, 'Test Test için 10 konulu denemede sayaç 0 olmalı')
 
-// 10 konulu deneme + 1 konusu girilmemiş deneme (örn. eski Aslı Aktaş) -> sayaç 1
+// 10 konulu deneme + 1 konusu girilmemiş deneme (örn. eski bir gerçek deneme) -> sayaç 1
 const withOneMissingTopic = [
   ...testTestExams,
   { id: 'asli-aktas-1', sectionsList: [{ id: 'sec-asli' }], hasTopics: false, topicResultsCount: 0 },
