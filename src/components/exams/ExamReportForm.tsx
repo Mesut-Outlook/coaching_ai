@@ -13,11 +13,13 @@ import {
   Award,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { listRecentInstitutionExams } from '../../lib/institutionExams'
 import type {
   Student,
   ExamType,
   ExamSubject,
   ExamTopic,
+  InstitutionExam,
   SaveExamReportPayload,
 } from '../../types/database'
 import { getExamSections, weightedNet, wrongPenaltyFor } from '../../lib/examSections'
@@ -115,6 +117,9 @@ export default function ExamReportForm({
   const [expandedTopics, setExpandedTopics] = useState<Record<number, boolean>>({})
   const [newTopicInputs, setNewTopicInputs] = useState<Record<number, string>>({})
   const [addingTopicFor, setAddingTopicFor] = useState<number | null>(null)
+  const [institutionExams, setInstitutionExams] = useState<InstitutionExam[]>([])
+  const [institutionExamId, setInstitutionExamId] = useState('')
+  const [hadInstitutionExam, setHadInstitutionExam] = useState(false) // düzenlenen deneme bağlıydı → temizlenirse açıkça kopar
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -122,6 +127,25 @@ export default function ExamReportForm({
   const currentStudent = useMemo(() => {
     return students.find((s) => s.id === selectedStudentId)
   }, [students, selectedStudentId])
+
+  const institutionId = currentStudent?.institution_id ?? null
+  useEffect(() => {
+    if (!institutionId) { setInstitutionExams([]); return }
+    let on = true
+    listRecentInstitutionExams(institutionId, examType).then((l) => {
+      if (!on) return
+      setInstitutionExams(l)
+      if (!editingExamId) setInstitutionExamId((cur) => (l.some((x) => x.id === cur) ? cur : ''))
+    }).catch(() => { if (on) setInstitutionExams([]) })
+    return () => { on = false }
+  }, [institutionId, examType, editingExamId])
+  // öğrenci değişince / düzenleme bırakılınca eski bağ taşınmasın (düzenleme yüklemesi sonra tekrar doldurur)
+  useEffect(() => { setInstitutionExamId(''); setHadInstitutionExam(false) }, [selectedStudentId, editingExamId])
+  function pickInstitutionExam(id: string) {
+    setInstitutionExamId(id)
+    const ie = institutionExams.find((x) => x.id === id)
+    if (ie) { setExamName(ie.name); setPublisher(ie.publisher ?? ''); setExamDate(ie.exam_date) }
+  }
 
   const studentCurriculum = currentStudent ? gradeCurriculum(currentStudent.grade) : null
 
@@ -216,6 +240,8 @@ export default function ExamReportForm({
         setPublisher(exam.publisher || '')
         setExamType(exam.exam_type)
         setExamDate(exam.exam_date)
+        setInstitutionExamId(exam.institution_exam_id ?? '')
+        setHadInstitutionExam(!!exam.institution_exam_id)
         setScore(exam.score != null ? String(exam.score) : '')
         setPercentile(exam.percentile != null ? String(exam.percentile) : '')
         setCoachNote(exam.coach_note || '')
@@ -639,6 +665,7 @@ export default function ExamReportForm({
 
       const payload: SaveExamReportPayload = {
         ...(editingExamId ? { id: editingExamId } : {}),
+        ...(institutionExamId ? { institution_exam_id: institutionExamId } : hadInstitutionExam ? { institution_exam_id: null } : {}),
         student_id: selectedStudentId,
         name: examName.trim(),
         publisher: publisher.trim() || null,
@@ -669,6 +696,7 @@ export default function ExamReportForm({
       if (!editingExamId) {
         setExamName('')
         setPublisher('')
+        setInstitutionExamId('')
         setScore('')
         setPercentile('')
         setCoachNote('')
@@ -767,6 +795,17 @@ export default function ExamReportForm({
                 </select>
               </div>
             </div>
+
+            {institutionId && (
+              <div className="field">
+                <label>Kurum denemesi (isteğe bağlı)</label>
+                <select value={institutionExamId} onChange={(e) => pickInstitutionExam(e.target.value)}>
+                  <option value="">Seçilmedi</option>
+                  {institutionExamId && !institutionExams.some((x) => x.id === institutionExamId) && <option value={institutionExamId}>Bağlı kurum denemesi</option>}
+                  {institutionExams.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.exam_date})</option>)}
+                </select>
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr', gap: 12 }}>
               <div className="field">

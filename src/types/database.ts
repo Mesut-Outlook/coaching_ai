@@ -128,6 +128,8 @@ export type Student = {
   photo_url: string | null
   student_access_code?: string | null
   parent_access_code?: string | null
+  /** İçe aktarmada karne adıyla eşleşen ek adlar. */
+  import_aliases: string[]
   created_at: string
 }
 
@@ -198,6 +200,43 @@ export type MockExam = {
   percentile?: number | null
   ranks?: Json | null
   coach_note?: string | null
+  institution_exam_id: string | null
+  created_at: string
+}
+
+export type InstitutionExam = {
+  id: string
+  institution_id: string
+  exam_type: ExamType
+  name: string
+  publisher: string | null
+  exam_date: string
+  aliases: string[]
+  created_at: string
+}
+
+export type CoachPlanFocus = {
+  key: string
+  label: string
+  reason: string
+  action: string
+  metric: { kind: 'section' | 'exam_topic'; ref: string; before: number | null }
+}
+
+export type CoachPlanReview = {
+  items: { key: string; outcome: 'tuttu' | 'kismen' | 'tutmadi'; after: number | null }[]
+}
+
+export type CoachPlan = {
+  id: string
+  student_id: string
+  exam_type: ExamType
+  period_from: string
+  period_to: string
+  focus: CoachPlanFocus[]
+  student_commitment: string | null
+  review: CoachPlanReview | null
+  created_by: string | null
   created_at: string
 }
 
@@ -283,6 +322,7 @@ export type SaveExamReportPayload = {
   publisher?: string | null
   exam_type: ExamType
   exam_date: string
+  institution_exam_id?: string | null
   score?: number | null
   percentile?: number | null
   ranks?: MockExamRanks | Json | null
@@ -512,6 +552,8 @@ export type Database = {
       exam_calendar: TableDef<ExamCalendar>
       parent_summary_log: TableDef<ParentSummaryLog>
       topic_weights: TableDef<TopicWeight>
+      institution_exams: TableDef<InstitutionExam>
+      coach_plans: TableDef<CoachPlan>
     }
     Views: {
       topic_exam_measurements: ViewDef<TopicExamMeasurement>

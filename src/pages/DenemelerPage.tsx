@@ -22,7 +22,7 @@ function chunkArray<T>(items: readonly T[], chunkSize = 200): T[][] {
 }
 
 export default function DenemelerPage() {
-  const { studentScope } = useAccess()
+  const { studentScope, can } = useAccess()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialStudentId = searchParams.get('studentId') || ''
 
@@ -289,6 +289,12 @@ export default function DenemelerPage() {
       <PageHeader
         title="Deneme Girişi"
         subtitle="Öğrencinin karne düzeninde deneme, alt ders ve konu sonuçlarını girin; analiz motoru anında hesaplasın."
+        actions={can('exams.manage') ? (
+          <>
+            <Link to="/denemeler/kurum" className="btn btn-ghost">Kurum denemeleri</Link>
+            <Link to="/denemeler/ice-aktar" className="btn btn-ghost">Excel'den içe aktar</Link>
+          </>
+        ) : undefined}
       />
 
       {/* Tab Selectors */}

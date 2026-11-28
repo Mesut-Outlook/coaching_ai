@@ -14,6 +14,7 @@ import ExamShareButtons from '../components/exams/ExamShareButtons'
 import StudentExamAnalysisView from '../components/exams/StudentExamAnalysisView'
 import TalkingPointsCard from '../components/reports/TalkingPointsCard'
 import Report360View from '../components/reports/Report360View'
+import CoachReportTab from '../components/reports/coach/CoachReportTab'
 import ParentSummaryModal from '../components/reports/ParentSummaryModal'
 import { formatPhoneForWhatsApp, openWhatsAppChat } from '../lib/whatsapp'
 import { ensureStudentAccessCodes } from '../lib/accessCode'
@@ -27,7 +28,7 @@ import { topicAppliesTo, gradeCurriculum } from '../lib/curriculum'
 import { weightedNet } from '../lib/examSections'
 import { formatNetTr } from '../lib/homeSummaryCore'
 
-type ActiveTab = 'overview' | 'report' | 'exams' | 'analysis' | 'subjects' | 'tasks' | 'attendance'
+type ActiveTab = 'overview' | 'report' | 'koc-raporu' | 'exams' | 'analysis' | 'subjects' | 'tasks' | 'attendance'
 
 /**
  * Mobil portal erişim linkini WhatsApp ile gönderir (öğrenciye ya da veliye).
@@ -90,7 +91,7 @@ export default function OgrencilerPage() {
   const [studentData, setStudentData] = useState<StudentData | null>(null)
   const [showParentSummaryModal, setShowParentSummaryModal] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
-    if (tabParam && ['overview', 'report', 'exams', 'analysis', 'subjects', 'tasks', 'attendance'].includes(tabParam)) {
+    if (tabParam && ['overview', 'report', 'koc-raporu', 'exams', 'analysis', 'subjects', 'tasks', 'attendance'].includes(tabParam)) {
       return tabParam
     }
     return 'overview'
@@ -161,7 +162,8 @@ export default function OgrencilerPage() {
   const [expandedExamId, setExpandedExamId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { isSystemAdmin, studentScope } = useAccess()
+  const { isSystemAdmin, studentScope, can } = useAccess()
+  const canKocRaporu = can('exams.view')
   const { user } = useAuth()
 
   const isCoachingLocked = !isSystemAdmin && Boolean(studentData?.student?.coaching_coach_id) && studentData?.student?.coaching_coach_id !== user?.id
@@ -854,7 +856,7 @@ export default function OgrencilerPage() {
 
       {/* Tabs Menu */}
       <div style={{ display: 'flex', gap: 20, borderBottom: '1px solid var(--border)', marginBottom: 24, overflowX: 'auto' }}>
-        {(['overview', 'report', 'exams', 'analysis', 'subjects', 'tasks', 'attendance'] as const).map(tab => (
+        {(['overview', 'report', 'koc-raporu', 'exams', 'analysis', 'subjects', 'tasks', 'attendance'] as const).filter(t => t !== 'koc-raporu' || canKocRaporu).map(tab => (
           <button
             key={tab}
             onClick={() => {
@@ -879,6 +881,7 @@ export default function OgrencilerPage() {
           >
             {tab === 'overview' && 'Genel Bakış'}
             {tab === 'report' && '360 Rapor'}
+            {tab === 'koc-raporu' && 'Koç Raporu'}
             {tab === 'exams' && 'Deneme Geçmişi'}
             {tab === 'analysis' && 'Deneme Analizi'}
             {tab === 'subjects' && 'Konu Yeterliliği'}
@@ -1057,6 +1060,9 @@ export default function OgrencilerPage() {
           onSetTargetNet={() => setEditingStudent(student)}
         />
       )}
+
+      {/* TAB CONTENT: Koç Analiz Raporu */}
+      {activeTab === 'koc-raporu' && canKocRaporu && (isCoachingLocked ? <CoachingLockedState /> : <CoachReportTab student={student} />)}
 
       {/* TAB CONTENT: Exam History */}
       {activeTab === 'exams' && (

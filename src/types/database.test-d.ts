@@ -30,6 +30,8 @@ import type {
   ExcuseType,
   Grade,
   Institution,
+  InstitutionExam,
+  CoachPlan,
   Invitation,
   InvitationStatus,
   MasteryState,
@@ -97,6 +99,8 @@ export type _rowTopics = Expect<Equals<Row<'topics'>, Topic>>
 export type _rowTopicMeasurements = Expect<Equals<Row<'topic_measurements'>, TopicMeasurement>>
 export type _rowCoachDecisions = Expect<Equals<Row<'coach_decisions'>, CoachDecision>>
 export type _rowMockExams = Expect<Equals<Row<'mock_exams'>, MockExam>>
+export type _rowInstitutionExams = Expect<Equals<Row<'institution_exams'>, InstitutionExam>>
+export type _rowCoachPlans = Expect<Equals<Row<'coach_plans'>, CoachPlan>>
 export type _rowMockExamSections = Expect<Equals<Row<'mock_exam_sections'>, MockExamSection>>
 export type _rowExamSubjects = Expect<Equals<Row<'exam_subjects'>, ExamSubject>>
 export type _rowExamTopics = Expect<Equals<Row<'exam_topics'>, ExamTopic>>
@@ -150,6 +154,8 @@ export type _tableNames = Expect<
     | 'exam_calendar'
     | 'parent_summary_log'
     | 'topic_weights'
+    | 'institution_exams'
+    | 'coach_plans'
   >
 >
 

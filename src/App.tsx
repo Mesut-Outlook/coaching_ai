@@ -10,9 +10,12 @@ import RegisterPage from './pages/RegisterPage'
 import PanelPage from './pages/PanelPage'
 import OgrencilerPage from './pages/OgrencilerPage'
 import DenemelerPage from './pages/DenemelerPage'
+import DenemeIceAktarPage from './pages/DenemeIceAktarPage'
+import KurumDenemeleriPage from './pages/KurumDenemeleriPage'
 import KonularPage from './pages/KonularPage'
 import ProgramPage from './pages/ProgramPage'
 import RaporlarPage from './pages/RaporlarPage'
+import KurumRaporuPage from './pages/KurumRaporuPage'
 import MufredatPage from './pages/MufredatPage'
 import TercihPage from './pages/TercihPage'
 import EkYerlestirmePage from './pages/EkYerlestirmePage'
@@ -89,6 +92,22 @@ export default function App() {
                 }
               />
               <Route
+                path="/denemeler/kurum"
+                element={
+                  <RequirePermission perm="exams.manage">
+                    <KurumDenemeleriPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/denemeler/ice-aktar"
+                element={
+                  <RequirePermission perm="exams.manage">
+                    <DenemeIceAktarPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
                 path="/denemeler"
                 element={
                   <RequirePermission perm="exams.view">
@@ -117,6 +136,14 @@ export default function App() {
                 element={
                   <RequirePermission perm="attendance.view">
                     <DevamsizlikPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/raporlar/kurum"
+                element={
+                  <RequirePermission perm="exams.view">
+                    <KurumRaporuPage />
                   </RequirePermission>
                 }
               />

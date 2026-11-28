@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  LayoutGrid, Users, ClipboardList, Layers, Calendar, UserX, BarChart2, BookOpen, Compass, ListPlus, ArrowRight, Smartphone, ShieldCheck, ScrollText, TrendingUp,
+  LayoutGrid, Users, ClipboardList, Layers, Calendar, UserX, BarChart2, BookOpen, Compass, ListPlus, ArrowRight, Smartphone, ShieldCheck, ScrollText, TrendingUp, FileSpreadsheet,
 } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import VersionHistory from '../components/help/VersionHistory'
@@ -89,6 +89,14 @@ const GUIDE: GuideItem[] = [
     step: '6 · Haftayı Kapat',
     body: 'Geçen haftanın özeti, öne çıkan kritik konular ve gelecek haftaya doğrudan görev atayabileceğin planlama alanı aynı ekranda. En üstte yer alan "Görüşmede Konuşulacaklar" kartı, öğrencinin son deneme, görev ve konu ölçümlerinden türetilen en fazla 5 maddeyi (Kritik, Ödev, Tutarsızlık, Tekrar, İlerleme) otomatik listeler; maddenin yanındaki düğmeyle doğrudan programa görev eklenir.',
     usage: 'Haftalık birebir görüşmelerde, öğrenciyle karşılıklı otururken.',
+  },
+  {
+    to: '/denemeler/ice-aktar',
+    label: 'Koç Analiz Raporu',
+    icon: FileSpreadsheet,
+    step: 'Rapor & Deneme Verisi',
+    body: 'Bu başlık beş işi kapsar. (1) Koç Raporu sekmesi: öğrencinin profilinde "Koç Raporu" sekmesini açarsın; üç çıktı vardır: koç raporu (senin için ayrıntılı analiz), öğrenci karnesi ve veli özeti. "Yazdır" düğmesine basıp yazıcı yerine "PDF olarak kaydet"i seçersen dosyayı öğrenciyle ya da veliyle paylaşabilirsin. (2) Kurum raporu (/raporlar/kurum): sınıf özeti, sayfa numaraları ve tüm öğrenciler için toplu karne tek ekrandan yazdırılır. (3) Excel\'den içe aktarma (/denemeler/ice-aktar): adımlar Dosya, Öğrenciler, Denemeler, Kontrol, Kaydet sırasıyla ilerler. Aynı dosyayı tekrar yüklersen denemeler "aynı" görünür ve bir şey değişmez; elle girdiğin veri korunur. Excel\'deki N (net) kolonu kaydedilmez, esas olan doğru ve yanlış sayılarıdır. Bir sayfa hiçbir öğrenciyle eşleşmezse önce o öğrenciyi ekleyip sonra tekrar dene. (4) Kurum denemeleri (/denemeler/kurum): kurumun ortak denemelerini burada görür, öğrencilerin bağlanmamış denemelerini bu denemelere bağlarsın. Rapordaki katılım sayısı ve "kuruma göre fark (±)" buradan gelir. (5) Koç planı: görüşmede öğrenciyle en çok 2 odak ve öğrencinin kendi cümlesini yazarsın; bir sonraki raporda "Geçen planın sonucu" olarak karşına çıkar. Koç raporunun ilk sayfasındaki "Koç teşhisi" kartında çıkan "Veri kontrolü" uyarıları eksik ya da tutarsız girilmiş verileri gösterir; raporu paylaşmadan önce bunlara bak. Paylaşım kuralı: öğrenciye yalnız Öğrenci karnesi, veliye yalnız Veli özeti verilir; Koç raporu (sınıf sırası ve profil içerir) koçta kalır.',
+    usage: 'Öğrenciyle görüşmeden önce rapor hazırlarken, Excel\'deki deneme sonuçlarını toplu yüklerken ya da kurum denemelerini eşleştirirken.',
   },
   {
     to: '/mufredat',

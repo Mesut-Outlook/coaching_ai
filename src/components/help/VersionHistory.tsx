@@ -15,6 +15,24 @@ interface DateGroup {
 
 const HISTORY: DateGroup[] = [
   {
+    date: '28 Kasım 2026',
+    entries: [
+      {
+        version: 'v0.38',
+        title: 'Koç Analiz Raporu',
+        items: [
+          'Öğrenci profilinde "Koç Raporu" sekmesi: koç raporu, öğrenci karnesi ve veli özeti. Yazdırıp PDF olarak kaydedebilirsin.',
+          'Kurum raporu (/raporlar/kurum): sınıf özeti, sayfa numaraları ve toplu karne.',
+          'Excel\'den içe aktarma (/denemeler/ice-aktar): Dosya, Öğrenciler, Denemeler, Kontrol, Kaydet adımlarıyla toplu deneme yükleme. Aynı dosya tekrar yüklenince "aynı" görünür, elle girilen veri korunur.',
+          'Kurum denemeleri (/denemeler/kurum): bağlanmamış denemeleri kurum denemesine bağlama; katılım ve kuruma göre fark raporlara yansır.',
+          'Koç planı: görüşmede en çok 2 odak ve öğrencinin cümlesi; bir sonraki raporda "Geçen planın sonucu" görünür.',
+          'Koç raporunun ilk sayfasındaki "Koç teşhisi" kartında eksik ya da tutarsız veriyi gösteren "Veri kontrolü" uyarıları.',
+          'Paylaşım: yalnız Öğrenci karnesi ve Veli özeti öğrenciye/veliye verilir; Koç raporu (sıra ve profil içerir) koçta kalır.',
+        ],
+      },
+    ],
+  },
+  {
     date: '23 Kasım 2026',
     entries: [
       {

@@ -275,6 +275,7 @@ export default function RaporlarPage() {
   return (
     <section className="screen">
       <PageHeader title="Haftalık Görüşme" subtitle="Geçen haftanın değerlendirmesini yapın, kritik konuları gözden geçirin ve gelecek haftanın planını hazırlayın." />
+      <p style={{ margin: '-8px 0 16px' }}><Link to="/raporlar/kurum">Kurum raporu</Link> (sınıf özeti + tüm öğrenci raporları, tek PDF)</p>
 
       {!isSupabaseConfigured && (
         <div className="card" style={{ padding: 16, marginBottom: 20, background: 'var(--warning-bg)', border: 'none', color: 'var(--warning-text)' }}>

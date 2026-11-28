@@ -2034,6 +2034,7 @@ grant execute on function portal_exam_report(text) to anon, authenticated;
 --   "percentile": "numeric (opsiyonel, yüzdelik dilim)",
 --   "ranks": { "sube": {"sira": 1, "katilan": 10}, "genel": ... } (opsiyonel jsonb),
 --   "coach_note": "text (opsiyonel)",
+--   "institution_exam_id": "uuid (opsiyonel; anahtar yoksa update'te mevcut değer korunur)",
 --   "sections": [
 --     { "section_name": "Türkçe", "max_questions": 40, "correct_count": 35, "wrong_count": 3 }
 --   ],
@@ -2057,7 +2058,7 @@ returns uuid
 language plpgsql
 security invoker
 set search_path = public, pg_temp
-as $$
+as $fn$
 declare
   v_exam_obj jsonb;
   v_exam_id uuid;
@@ -2071,6 +2072,8 @@ declare
   v_ranks jsonb;
   v_coach_note text;
   v_wrong_penalty numeric;
+  v_inst_exam uuid;
+  v_has_inst boolean;
 begin
   if p_payload is null then
     raise exception 'Payload boş olamaz.';
@@ -2107,6 +2110,9 @@ begin
   end;
 
   v_coach_note := nullif(btrim(coalesce(v_exam_obj->>'coach_note', '')), '');
+  -- Kurum denemesi bağı: anahtar payload'da yoksa mevcut değer korunur (update'te ezilmez).
+  v_has_inst := v_exam_obj ? 'institution_exam_id';
+  v_inst_exam := nullif(btrim(coalesce(v_exam_obj->>'institution_exam_id', '')), '')::uuid;
 
   -- Doğrulamalar
   if v_student_id is null then
@@ -2120,6 +2126,14 @@ begin
   end if;
   if v_exam_date is null then
     raise exception 'Sınav tarihi zorunludur.';
+  end if;
+
+  if v_inst_exam is not null and not exists (
+    select 1 from institution_exams ie
+    join students s on s.institution_id = ie.institution_id
+    where ie.id = v_inst_exam and s.id = v_student_id and ie.exam_type = v_exam_type
+  ) then
+    raise exception 'Kurum denemesi bu öğrencinin kurumuna veya sınav türüne ait değil.';
   end if;
 
   -- Ceza katsayısı sunucuda belirlenir
@@ -2168,10 +2182,10 @@ begin
   if v_exam_id is null then
     insert into mock_exams (
       student_id, name, publisher, exam_type, exam_date,
-      score, percentile, ranks, coach_note
+      score, percentile, ranks, coach_note, institution_exam_id
     ) values (
       v_student_id, v_name, v_publisher, v_exam_type, v_exam_date,
-      v_score, v_percentile, v_ranks, v_coach_note
+      v_score, v_percentile, v_ranks, v_coach_note, v_inst_exam
     ) returning id into v_exam_id;
   else
     update mock_exams set
@@ -2183,16 +2197,17 @@ begin
       score = v_score,
       percentile = v_percentile,
       ranks = v_ranks,
-      coach_note = v_coach_note
+      coach_note = v_coach_note,
+      institution_exam_id = case when v_has_inst then v_inst_exam else institution_exam_id end
     where id = v_exam_id;
 
     if not found then
       insert into mock_exams (
         id, student_id, name, publisher, exam_type, exam_date,
-        score, percentile, ranks, coach_note
+        score, percentile, ranks, coach_note, institution_exam_id
       ) values (
         v_exam_id, v_student_id, v_name, v_publisher, v_exam_type, v_exam_date,
-        v_score, v_percentile, v_ranks, v_coach_note
+        v_score, v_percentile, v_ranks, v_coach_note, v_inst_exam
       );
     end if;
   end if;
@@ -2283,7 +2298,7 @@ begin
 
   return v_exam_id;
 end;
-$$;
+$fn$;
 revoke all on function save_exam_report(jsonb) from public, anon;
 grant execute on function save_exam_report(jsonb) to authenticated;
 
@@ -2834,3 +2849,67 @@ create trigger trg_weekly_tasks_subject_id
 before insert or update on weekly_tasks
 for each row execute function trg_weekly_tasks_subject_id();
 
+-- ---------------------------------------------------------------------------
+-- 17. Koç Analiz Raporu: kurum denemesi, içe aktarma alias'ları, koç planı
+-- ---------------------------------------------------------------------------
+-- ⚠️ mock_exams ve students mevcut tablolar: kolonlar yalnız alter ile doğar,
+-- onlara dokunan indeks alter'ın ALTINDA durur.
+
+create table if not exists institution_exams (
+  id uuid primary key default gen_random_uuid(),
+  institution_id uuid not null references institutions(id) on delete cascade,
+  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  name text not null,
+  publisher text,
+  exam_date date not null,
+  aliases text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  unique (institution_id, exam_type, exam_date, name)
+);
+
+alter table mock_exams add column if not exists institution_exam_id uuid references institution_exams(id) on delete set null;
+create unique index if not exists mock_exams_student_inst_exam_uq
+  on mock_exams(student_id, institution_exam_id) where institution_exam_id is not null;
+
+alter table students add column if not exists import_aliases text[] not null default '{}';
+
+create table if not exists coach_plans (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references students(id) on delete cascade,
+  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  period_from date not null,
+  period_to date not null,
+  focus jsonb not null default '[]',
+  student_commitment text,
+  review jsonb,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table coach_plans drop constraint if exists coach_plans_period_check;
+alter table coach_plans add constraint coach_plans_period_check check (period_to >= period_from);
+create index if not exists coach_plans_student_idx on coach_plans(student_id, created_at desc);
+
+alter table institution_exams enable row level security;
+alter table coach_plans enable row level security;
+
+drop policy if exists "institution_exams: okuma yetkisi" on institution_exams;
+create policy "institution_exams: okuma yetkisi" on institution_exams for select using (
+  (select has_permission(institution_id, 'exams.view'))
+);
+drop policy if exists "institution_exams: yönetim yetkisi" on institution_exams;
+create policy "institution_exams: yönetim yetkisi" on institution_exams for all using (
+  (select has_permission(institution_id, 'exams.manage'))
+) with check (
+  (select has_permission(institution_id, 'exams.manage'))
+);
+
+drop policy if exists "coach_plans: okuma yetkisi" on coach_plans;
+create policy "coach_plans: okuma yetkisi" on coach_plans for select using (
+  (select can_access_coaching(student_id, 'reports.view'))
+);
+drop policy if exists "coach_plans: yönetim yetkisi" on coach_plans;
+create policy "coach_plans: yönetim yetkisi" on coach_plans for all using (
+  (select can_access_coaching(student_id, 'exams.manage'))
+) with check (
+  (select can_access_coaching(student_id, 'exams.manage'))
+);

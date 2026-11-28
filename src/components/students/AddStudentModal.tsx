@@ -228,6 +228,7 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
             target_ranking: null,
             target_net_label: null,
             target_net_value: null,
+            import_aliases: [],
           })
           .select()
           .single()
