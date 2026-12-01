@@ -75,3 +75,35 @@ begin
   raise notice 'Üye yönetimi testleri geçti.';
 end;
 $$;
+
+-- Kurum yöneticisi koçluk kilidini aşar (2026-12-01); personel ve başka kurumun yöneticisi aşamaz.
+do $$
+declare
+  v_i uuid; v_j uuid; v_yon uuid; v_st uuid;
+  v_a1 uuid := '44444444-4444-4444-4444-444444444441';
+  v_p  uuid := '44444444-4444-4444-4444-444444444443';
+  v_c  uuid := '44444444-4444-4444-4444-444444444444';
+  v_x  uuid := '44444444-4444-4444-4444-444444444446';
+begin
+  select id into v_i from institutions where slug = 'uye-i';
+  select id into v_yon from roles where key = 'kurum_yonetici' and institution_id is null;
+  insert into institutions (name, slug) values ('Uye J', 'uye-j') on conflict (slug) do nothing;
+  select id into v_j from institutions where slug = 'uye-j';
+  insert into auth.users (id, email, email_confirmed_at) values (v_x, 'x@test.local', now()) on conflict (id) do nothing;
+  insert into memberships (institution_id, user_id, role_id) values (v_j, v_x, v_yon) on conflict (institution_id, user_id) do nothing;
+  insert into memberships (institution_id, user_id, role_id) values (v_i, v_c, (select id from roles where key='personel' and institution_id is null)) on conflict (institution_id, user_id) do nothing;
+  insert into students (coach_id, institution_id, coaching_coach_id, full_name, grade, track)
+    values (v_c, v_i, v_c, 'Kilit Ogrenci', '12. Sınıf', 'SAY') returning id into v_st;
+
+  perform set_config('request.jwt.claim.sub', v_a1::text, true);
+  if not can_access_coaching(v_st, 'reports.view') then raise exception 'yonetici kilidi asamadi'; end if;
+  perform set_config('request.jwt.claim.sub', v_c::text, true);
+  if not can_access_coaching(v_st, 'reports.view') then raise exception 'kilit sahibi koc erisemedi'; end if;
+  perform set_config('request.jwt.claim.sub', v_p::text, true);
+  if can_access_coaching(v_st, 'reports.view') then raise exception 'personel kilidi asti'; end if;
+  perform set_config('request.jwt.claim.sub', v_x::text, true);
+  if can_access_coaching(v_st, 'reports.view') then raise exception 'baska kurumun yoneticisi kilidi asti'; end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+  delete from students where id = v_st;
+  raise notice 'OK kurum yoneticisi kocluk kilidi';
+end $$;

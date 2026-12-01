@@ -3258,3 +3258,8 @@ Spec §8, taslak artboard 4-5.
   - **Canlı veri:** Konsept'in tam Excel yüklemesi yalnız kullanıcı onayıyla (KR-10). Testler onaylı test öğrencisinde yapılır ve sonra silinir.
 - 2026-11-28 — 🔒 **KR-7 ve KR-8'i Opus'un Sonnet alt ajanları alıyor** (agy başlamadığı için; dal `koc-raporu`, scratchpad worktree). agy bu iki işe dokunmasın. KR-1…KR-6 kodu bitti ve incelendi; SQL (`supabase/2026-11-28-koc-raporu.sql`) kullanıcının çalıştırmasını bekliyor.
 - 2026-11-28 — ✅ **Koç Analiz Raporu KR-1…KR-9 tamam (dal `koc-raporu`).** SQL kullanıcı tarafından 2026-11-28'de uygulandı; canlı Excel testi geçti (Test YKS, sonra temizlendi). KR-10: yardım kartı, v0.38 sürüm notu, CLAUDE.md. **Açık:** son inceleme, merge/push (kullanıcı onayı), Konsept'in tam Excel yüklemesi (kullanıcı onayı).
+
+## 2026-12-01 — Kurum yöneticisi koçluk kilidini aşar (Opus)
+- `can_access_coaching`: öğrencinin kurumunda `members.manage` olan, `coaching_coach_id` kilidini aşar (izin anahtarı yine kontrol edilir). Personel ve başka kurumun yöneticisi aşamaz.
+- İstemci: dört sayfadaki kopya kilit ifadesi → `AccessContext.isCoachingLocked(student)`.
+- SQL: `supabase/2026-12-01-yonetici-kocluk-kilidi.sql` — kullanıcı Supabase SQL Editor'de çalıştıracak, SONRA main'e push. Test: `member_test.sql` sonu.

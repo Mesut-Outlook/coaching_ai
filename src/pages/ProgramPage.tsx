@@ -21,7 +21,6 @@ import TopicProgressPanel from '../components/topics/TopicProgressPanel'
 import { fetchStudents } from '../lib/students'
 import { useAccess } from '../contexts/AccessContext'
 import { isKonseptInstitution } from '../lib/brand'
-import { useAuth } from '../contexts/AuthContext'
 import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, Topic, WeeklyTask, Subject, TaskType, ExamType } from '../types/database'
 import { mondayOf, weekKey, fmtWeekRange, DAYS } from '../lib/weeks'
@@ -109,14 +108,13 @@ export default function ProgramPage() {
 
   const [students, setStudents] = useState<Student[]>([])
   const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId)
-  const { user } = useAuth()
-  const { isSystemAdmin, studentScope, can, memberships, activeInstitutionId } = useAccess()
+  const { studentScope, can, memberships, activeInstitutionId, isCoachingLocked: isCoachingLocked_ } = useAccess()
   
   const selectedStudent = useMemo(() => {
     return students.find(s => s.id === selectedStudentId)
   }, [students, selectedStudentId])
 
-  const isCoachingLocked = !isSystemAdmin && Boolean(selectedStudent?.coaching_coach_id) && selectedStudent?.coaching_coach_id !== user?.id
+  const isCoachingLocked = isCoachingLocked_(selectedStudent)
   
   const [topics, setTopics] = useState<(Topic & { subjects: Subject | null })[]>([])
   const [tasks, setTasks] = useState<WeeklyTask[]>([])

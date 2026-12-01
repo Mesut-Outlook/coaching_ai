@@ -694,6 +694,8 @@ stable
 as $$
   select case
     when is_system_admin() then true
+    -- Kurum yöneticisi (members.manage) kendi kurumundaki öğrencide koçluk kilidini aşar.
+    when student_permission(p_student, 'members.manage') then student_permission(p_student, p_key)
     when (select s.coaching_coach_id from students s where s.id = p_student) is not null
       then (select s.coaching_coach_id from students s where s.id = p_student) = auth.uid()
     else student_permission(p_student, p_key)

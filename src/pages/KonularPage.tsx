@@ -7,7 +7,6 @@ import TopicProgressPanel from '../components/topics/TopicProgressPanel'
 import AddToProgramPopover from '../components/program/AddToProgramPopover'
 import { fetchStudents } from '../lib/students'
 import { useAccess } from '../contexts/AccessContext'
-import { useAuth } from '../contexts/AuthContext'
 import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, Subject, Topic, CoachDecision, TopicMeasurement, ExamTopicLink } from '../types/database'
 import { subjectAppliesTo, topicAppliesTo } from '../lib/curriculum'
@@ -18,14 +17,13 @@ export default function KonularPage() {
 
   const [students, setStudents] = useState<Student[]>([])
   const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId)
-  const { user } = useAuth()
-  const { isSystemAdmin, studentScope } = useAccess()
+  const { studentScope, isCoachingLocked: isCoachingLocked_ } = useAccess()
   
   const selectedStudent = useMemo(() => {
     return students.find(s => s.id === selectedStudentId)
   }, [students, selectedStudentId])
 
-  const isCoachingLocked = !isSystemAdmin && Boolean(selectedStudent?.coaching_coach_id) && selectedStudent?.coaching_coach_id !== user?.id
+  const isCoachingLocked = isCoachingLocked_(selectedStudent)
   
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [topics, setTopics] = useState<Topic[]>([])

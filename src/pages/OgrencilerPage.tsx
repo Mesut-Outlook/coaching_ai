@@ -162,11 +162,11 @@ export default function OgrencilerPage() {
   const [expandedExamId, setExpandedExamId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { isSystemAdmin, studentScope, can } = useAccess()
+  const { studentScope, can, isCoachingLocked: isCoachingLocked_ } = useAccess()
   const canKocRaporu = can('exams.view')
   const { user } = useAuth()
 
-  const isCoachingLocked = !isSystemAdmin && Boolean(studentData?.student?.coaching_coach_id) && studentData?.student?.coaching_coach_id !== user?.id
+  const isCoachingLocked = isCoachingLocked_(studentData?.student)
 
   // Load all students (if no studentId)
   useEffect(() => {

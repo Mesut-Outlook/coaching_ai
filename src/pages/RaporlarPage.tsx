@@ -7,7 +7,6 @@ import TalkingPointsCard from '../components/reports/TalkingPointsCard'
 import ParentSummaryModal from '../components/reports/ParentSummaryModal'
 import { fetchStudents } from '../lib/students'
 import { useAccess } from '../contexts/AccessContext'
-import { useAuth } from '../contexts/AuthContext'
 import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, WeeklyTask, CoachDecision, Topic, Subject, TaskType } from '../types/database'
 import { mondayOf, weekKey, fmtWeekRange } from '../lib/weeks'
@@ -22,14 +21,13 @@ export default function RaporlarPage() {
   
   const [students, setStudents] = useState<Student[]>([])
   const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId)
-  const { user } = useAuth()
-  const { isSystemAdmin, studentScope } = useAccess()
+  const { studentScope, isCoachingLocked: isCoachingLocked_ } = useAccess()
 
   const selectedStudent = useMemo(() => {
     return students.find(s => s.id === selectedStudentId)
   }, [students, selectedStudentId])
 
-  const isCoachingLocked = !isSystemAdmin && Boolean(selectedStudent?.coaching_coach_id) && selectedStudent?.coaching_coach_id !== user?.id
+  const isCoachingLocked = isCoachingLocked_(selectedStudent)
   
   const [lastWeekTasks, setLastWeekTasks] = useState<WeeklyTask[]>([])
   const [nextWeekTasks, setNextWeekTasks] = useState<WeeklyTask[]>([])

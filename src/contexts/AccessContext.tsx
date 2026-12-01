@@ -35,6 +35,8 @@ interface AccessContextValue {
   /** Aktif kuruma göre hazırlanmış öğrenci sorgu kapsamı */
   studentScope: StudentScope
   can: (key: PermissionKey) => boolean
+  /** Öğrenci başka koça kilitli mi? Sistem admini ve öğrencinin kurumunda members.manage olan aşar (SQL: can_access_coaching). */
+  isCoachingLocked: (student?: { institution_id?: string | null; coaching_coach_id?: string | null } | null) => boolean
   refetchAccess: () => Promise<void>
 }
 
@@ -153,6 +155,15 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     [isSystemAdmin, activeInstitutionId, memberships]
   )
 
+  const isCoachingLocked = useCallback(
+    (student?: { institution_id?: string | null; coaching_coach_id?: string | null } | null): boolean => {
+      if (isSystemAdmin || !student?.coaching_coach_id || student.coaching_coach_id === user?.id) return false
+      const m = memberships.find((item) => item.institution_id === student.institution_id)
+      return !m?.permissions.includes('members.manage')
+    },
+    [isSystemAdmin, memberships, user]
+  )
+
   // Aktif kurum bir koçluk pratiğiyse (Netlik) listeye kendi koçluk öğrencilerimizi de kat.
   // Sistem admini de dahil: kendi koçluk verdikleri + kurumun öğrencileri birlikte gelir.
   // useMemo şart: referansı sabit kalmazsa bunu bağımlılık dizisine koyan her
@@ -175,6 +186,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         setActiveInstitution,
         studentScope,
         can,
+        isCoachingLocked,
         refetchAccess: fetchAccess,
       }}
     >
