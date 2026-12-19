@@ -79,8 +79,28 @@ export default function KayitlarPage() {
 
   const [tabloFiltre, setTabloFiltre] = useState('')
   const [eylemFiltre, setEylemFiltre] = useState<'' | AuditLogEntry['action']>('')
+  const [kullaniciFiltre, setKullaniciFiltre] = useState('')
+  const [kullaniciAdlari, setKullaniciAdlari] = useState<string[]>([])
   const [sayfa, setSayfa] = useState(0)
   const [dahaVar, setDahaVar] = useState(false)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isSystemAdmin) return
+    let iptal = false
+    supabase
+      .from('profiles')
+      .select('full_name')
+      .then(({ data }) => {
+        if (iptal || !data) return
+        const benzersiz = Array.from(
+          new Set(data.map((p) => p.full_name?.trim()).filter((n): n is string => Boolean(n)))
+        ).sort((a, b) => a.localeCompare(b, 'tr'))
+        setKullaniciAdlari(benzersiz)
+      })
+    return () => {
+      iptal = true
+    }
+  }, [isSystemAdmin])
 
   const [temizlikTarihi, setTemizlikTarihi] = useState('')
   const [temizleniyor, setTemizleniyor] = useState(false)
@@ -101,6 +121,9 @@ export default function KayitlarPage() {
 
       if (tabloFiltre) q = q.eq('table_name', tabloFiltre)
       if (eylemFiltre) q = q.eq('action', eylemFiltre)
+      if (kullaniciFiltre === '__sistem__') q = q.eq('actor_label', 'sistem')
+      else if (kullaniciFiltre === '__ogrenci__') q = q.like('actor_label', 'ogrenci:%')
+      else if (kullaniciFiltre) q = q.eq('actor_name', kullaniciFiltre)
 
       const [{ data, error }, statRes] = await Promise.all([
         q,
@@ -119,7 +142,7 @@ export default function KayitlarPage() {
     } finally {
       setYukleniyor(false)
     }
-  }, [isSystemAdmin, tabloFiltre, eylemFiltre, sayfa])
+  }, [isSystemAdmin, tabloFiltre, eylemFiltre, kullaniciFiltre, sayfa])
 
   useEffect(() => {
     yukle()
@@ -228,6 +251,17 @@ export default function KayitlarPage() {
 
       {/* Filtreler + dönemsel temizlik */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="field" style={{ minWidth: 190 }}>
+          <label>Kullanıcı</label>
+          <select value={kullaniciFiltre} onChange={(e) => { setSayfa(0); setKullaniciFiltre(e.target.value) }}>
+            <option value="">Tümü</option>
+            {kullaniciAdlari.map((ad) => (
+              <option key={ad} value={ad}>{ad}</option>
+            ))}
+            <option value="__ogrenci__">Öğrenci (portal)</option>
+            <option value="__sistem__">Sistem</option>
+          </select>
+        </div>
         <div className="field" style={{ minWidth: 180 }}>
           <label>Kayıt türü</label>
           <select value={tabloFiltre} onChange={(e) => { setSayfa(0); setTabloFiltre(e.target.value) }}>
