@@ -8,7 +8,7 @@
 
 import { supabase, isSupabaseConfigured } from './supabase'
 import { subjectAppliesTo, topicAppliesTo } from './curriculum'
-import { weightedNet, wrongPenaltyFor } from './examSections'
+import { weightedNet, wrongPenaltyFor, isLgsExamType } from './examSections'
 import {
   type Report360Input,
   type Report360Data,
@@ -66,10 +66,10 @@ export async function loadReport360Data(
   let targetNet: number | null = null
   if (examType === 'TYT') targetNet = student.target_net_tyt ?? null
   else if (examType === 'AYT') targetNet = student.target_net_ayt ?? null
-  else if (examType === 'LGS') targetNet = student.target_net_lgs ?? null
+  else if (isLgsExamType(examType)) targetNet = student.target_net_lgs ?? null
 
   // 2. Ulusal Sınav Tarihi (exam_calendar)
-  const calendarKey = examType === 'LGS' ? 'LGS' : 'YKS'
+  const calendarKey = isLgsExamType(examType) ? 'LGS' : 'YKS'
   const { data: calendarData } = await supabase
     .from('exam_calendar')
     .select('exam_date')
@@ -129,7 +129,7 @@ export async function loadReport360Data(
   const rawExams: RawExamItem[] = examList.map((e) => {
     const secs = examSectionMap.get(e.id) || []
     let totalNet = 0
-    if (examType === 'LGS') {
+    if (isLgsExamType(examType)) {
       totalNet = weightedNet(secs)
     } else {
       totalNet = secs.reduce((acc, s) => acc + s.net, 0)

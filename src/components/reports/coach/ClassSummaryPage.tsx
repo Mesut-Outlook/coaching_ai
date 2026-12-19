@@ -1,6 +1,7 @@
 import { studentAnchor } from './anchor'
 import { PROFILE_LABEL, studentPageCount, type ClassReport, type SignalKey, type SignalLevel } from '../../../lib/coachReportCore'
 import type { ExamType } from '../../../types/database'
+import { isLgsExamType } from '../../../lib/examSections'
 import { formatNetTr } from '../../../lib/homeSummaryCore'
 import type { Report360Data } from '../../../lib/report360'
 
@@ -21,7 +22,7 @@ type Props = { report: ClassReport; students: ClassReport['students']; extras: R
 
 export function ClassSummaryPage({ report, students: rows, extras, institutionName, examType, reportDate }: Props) {
   const { summary, excluded } = report
-  const lgs = examType === 'LGS'
+  const lgs = isLgsExamType(examType)
   const star = lgs ? <abbr title={LGS_NOTE}>*</abbr> : null
   const pages: (typeof rows)[] = [rows.slice(0, FIRST)]
   for (let i = FIRST; i < rows.length; i += REST) pages.push(rows.slice(i, i + REST))

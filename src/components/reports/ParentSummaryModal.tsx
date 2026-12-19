@@ -17,7 +17,7 @@ import {
 } from '../../lib/parentSummary'
 import type { AttendanceRecord, MockExam, Student, WeeklyTask } from '../../types/database'
 import type { PortalAttendance, PortalExam, PortalStudent, PortalTask } from '../../lib/portal'
-import { weightedNet } from '../../lib/examSections'
+import { isLgsExamType, weightedNet } from '../../lib/examSections'
 import { formatNetTr } from '../../lib/homeSummaryCore'
 
 export type ParentSummaryModalProps = {
@@ -101,11 +101,11 @@ export default function ParentSummaryModal({
             // Tip dosyasında ilişki tanımı yok; diğer sorgular gibi elle daraltılıyor.
             const rows = (e as unknown as { mock_exam_sections: { section_name: string; net: number | null }[] | null }).mock_exam_sections
             const secs = (rows || []).map((x) => ({ section_name: x.section_name, net: Number(x.net) || 0 }))
-            const net = type === 'LGS' ? weightedNet(secs) : secs.reduce((sum, x) => sum + x.net, 0)
+            const net = isLgsExamType(type) ? weightedNet(secs) : secs.reduce((sum, x) => sum + x.net, 0)
             const label = new Date(e.exam_date).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' })
             return { label, net: Math.round(net * 100) / 100 }
           })
-        setExamTrend({ examType: type === 'LGS' ? 'LGS ağırlıklı' : type, points })
+        setExamTrend({ examType: isLgsExamType(type) ? `${type} ağırlıklı` : type, points })
       }
       setPortalLink(st?.parent_access_code ? `${window.location.origin}/portal?code=${st.parent_access_code}` : null)
     })()
@@ -163,7 +163,7 @@ export default function ParentSummaryModal({
                   section_name: s.section_name,
                   net: Number(s.net) || 0,
                 }))
-                const isLgs = raw.exam_type === 'LGS'
+                const isLgs = isLgsExamType(raw.exam_type)
                 const totalNet = isLgs ? weightedNet(secs) : secs.reduce((sum: number, s: any) => sum + s.net, 0)
                 return {
                   ...raw,

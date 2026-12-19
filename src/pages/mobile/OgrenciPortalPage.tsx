@@ -13,11 +13,19 @@ import {
 } from 'lucide-react'
 import MobileBottomNav, { type PortalNavTab } from '../../components/mobile/MobileBottomNav'
 import ExamSectionsTable from '../../components/exams/ExamSectionsTable'
-import { getExamSections, sectionNet, weightedNet } from '../../lib/examSections'
+import {
+  allowedExamTypesForGrade,
+  defaultExamTypeForGrade,
+  getExamSections,
+  isLgsExamType,
+  sectionNet,
+  weightedNet,
+} from '../../lib/examSections'
 import { gradeCurriculum } from '../../lib/curriculum'
 import { overdueTasks } from '../../lib/overdueTasks'
 import { portalBrand } from '../../lib/brand'
 import { PORTAL_THEME, roleBadgeStyle, roleTopBarStyle } from '../../lib/portalTheme'
+import StudentAvatar from '../../components/students/StudentAvatar'
 import type { ExamType } from '../../types/database'
 import StudentExamAnalysisView from '../../components/exams/StudentExamAnalysisView'
 import { PORTAL_STUDENT_PALETTE } from '../../components/charts/chartPalette'
@@ -254,12 +262,20 @@ export default function OgrenciPortalPage() {
             gap: 12,
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              👋 {student.full_name}
-            </h2>
-            <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>
-              {student.grade}{student.track ? ` · ${student.track}` : ''}{brand ? ` · ${brand}` : ''}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <StudentAvatar
+              fullName={student.full_name}
+              photoUrl={student.photo_url}
+              targetProgram={student.target_program}
+              size={38}
+            />
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {student.full_name}
+              </h2>
+              <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>
+                {student.grade}{student.track ? ` · ${student.track}` : ''}{brand ? ` · ${brand}` : ''}
+              </div>
             </div>
           </div>
           <div style={roleBadgeStyle(theme)}>{theme.label}</div>
@@ -351,7 +367,7 @@ export default function OgrenciPortalPage() {
               {/* Hedef Net ve Son Net Karşılaştırma Barı */}
               {(() => {
                 const targetNet = my_week?.target_net ?? null
-                const isLgsExam = my_week?.latest_exam_type === 'LGS' || curriculum === 'LGS'
+                const isLgsExam = isLgsExamType(my_week?.latest_exam_type) || curriculum === 'LGS'
                 const fallbackNet = exams.length > 0
                   ? (isLgsExam && exams[0].sections ? weightedNet(exams[0].sections) : Number(exams[0].total_net))
                   : null
@@ -1004,11 +1020,11 @@ function AddExamModal({
   onClose: () => void
   onSaved: () => void
 }) {
-  // Görünürlüğün tek kaynağı src/lib/curriculum.ts: 7./8. sınıf LGS, geri kalanı YKS.
-  const curriculum = gradeCurriculum(grade)
+  // Görünürlüğün tek kaynağı src/lib/examSections.ts: sınıfına göre sınav türleri.
+  const allowedExamTypes = allowedExamTypesForGrade(grade)
   const [name, setName] = useState('')
   const [publisher, setPublisher] = useState('')
-  const [examType, setExamType] = useState<ExamType>(curriculum === 'LGS' ? 'LGS' : 'TYT')
+  const [examType, setExamType] = useState<ExamType>(defaultExamTypeForGrade(grade))
   const [examDate, setExamDate] = useState(new Date().toISOString().split('T')[0])
   const [scores, setScores] = useState<Record<string, { correct: number; wrong: number }>>({})
   const [saving, setSaving] = useState(false)
@@ -1035,7 +1051,7 @@ function AddExamModal({
   // LGS'te gerçek puan (500'lük) hesaplanamaz (istatistik gerektirir) — ders
   // katsayılarıyla tartılmış NET gösterilir, asla "puan" denmez.
   const weightedNetTotal =
-    examType === 'LGS'
+    isLgsExamType(examType)
       ? weightedNet(
           sections.map((s) => {
             const { correct, wrong } = scoreOf(s.name)
@@ -1117,15 +1133,17 @@ function AddExamModal({
           <div style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
             <div style={{ flex: 1 }}>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Sınav Türü</label>
-              <select value={examType} onChange={(e) => setExamType(e.target.value as ExamType)} style={input}>
-                {curriculum === 'LGS' ? (
-                  <option value="LGS">LGS</option>
-                ) : (
-                  <>
-                    <option value="TYT">TYT</option>
-                    <option value="AYT">AYT</option>
-                  </>
-                )}
+              <select
+                value={examType}
+                onChange={(e) => setExamType(e.target.value as ExamType)}
+                disabled={allowedExamTypes.length <= 1}
+                style={input}
+              >
+                {allowedExamTypes.map((typeOpt) => (
+                  <option key={typeOpt} value={typeOpt}>
+                    {typeOpt}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{ flex: 1 }}>

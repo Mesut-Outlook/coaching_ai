@@ -8,6 +8,7 @@ import {
   calcNet, calcTopicAccuracy, getMasteryBand, round2,
   type ExamReportResult, type RawExamRecord, type ExamTopicLinkInfo, type HomeworkItem, type MasteryBand, type TopicCell,
 } from './examReport'
+import { isLgsExamType } from './examSections'
 
 type Cell = Pick<TopicCell, 'entered' | 'question_count' | 'correct_count'>
 
@@ -112,7 +113,7 @@ export function groupNetsByExam(
     const exam = byId.get(p.exam_id)
     for (const s of exam?.sections ?? []) {
       if (entered.has(s.section_name)) continue
-      const penalty = s.wrong_penalty ?? (exam?.exam_type === 'LGS' ? 3 : 4)
+      const penalty = s.wrong_penalty ?? (isLgsExamType(exam?.exam_type) ? 3 : 4)
       const net = s.net != null ? Number(s.net) : calcNet(s.correct_count, s.wrong_count, penalty)
       map.set(s.section_name, (map.get(s.section_name) ?? 0) + net)
     }

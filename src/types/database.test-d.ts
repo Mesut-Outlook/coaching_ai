@@ -258,7 +258,12 @@ export type _track = Expect<Equals<Track, 'SAY' | 'EA' | 'SÖZ'>>
 export type _curriculum = Expect<Equals<Curriculum, 'YKS' | 'LGS'>>
 export type _source = Expect<Equals<MeasurementSource, 'konu_testi' | 'deneme'>>
 export type _state = Expect<Equals<MasteryState, 'kritik' | 'gelisiyor' | 'yeterli'>>
-export type _examType = Expect<Equals<ExamType, 'TYT' | 'AYT' | 'LGS'>>
+export type _examType = Expect<
+  Equals<
+    ExamType,
+    'TYT' | 'AYT' | '9 GİS' | '10 GİS' | '11 GİS' | '12 GİS' | 'LGS' | '7 LGS' | '8 LGS'
+  >
+>
 export type _errorType = Expect<
   Equals<ErrorType, 'bilgi_eksikligi' | 'islem_hatasi' | 'dikkat_hatasi' | 'sure_yetmedi'>
 >

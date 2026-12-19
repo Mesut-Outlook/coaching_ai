@@ -24,6 +24,7 @@ import { buildTaskReminderMessage } from '../lib/overdueTasks'
 import { openWhatsAppChat } from '../lib/whatsapp'
 import type { Student } from '../types/database'
 import { DAYS, DAYS_SHORT as DAY_SHORT } from '../lib/weeks'
+import { isLgsExamType } from '../lib/examSections'
 import {
   getIsoDayIndex,
   type AttentionReason,
@@ -726,7 +727,7 @@ function RecentExams({ exams }: { exams: HomeSummary['exams']['recent'] }) {
             </thead>
             <tbody>
               {exams.map((e, k) => (
-                <tr key={k} title={e.examType === 'LGS' ? 'LGS katsayılı net (LGS puanı değildir)' : undefined}>
+                <tr key={k} title={isLgsExamType(e.examType) ? 'LGS katsayılı net (LGS puanı değildir)' : undefined}>
                   <td>
                     <b>{e.studentName}</b>
                   </td>
@@ -736,7 +737,7 @@ function RecentExams({ exams }: { exams: HomeSummary['exams']['recent'] }) {
                   <td>{shortDate(e.date)}</td>
                   <td className="num">
                     {nf2.format(e.totalNet)}
-                    {e.examType === 'LGS' && <div style={{ fontSize: 10, color: 'var(--ink-faint)', fontWeight: 400 }}>katsayılı</div>}
+                    {isLgsExamType(e.examType) && <div style={{ fontSize: 10, color: 'var(--ink-faint)', fontWeight: 400 }}>katsayılı</div>}
                   </td>
                   <td className={`num ${e.delta == null ? '' : e.delta >= 0 ? 'h-up' : 'h-down'}`}>{e.delta == null ? '—' : signed(e.delta)}</td>
                   <td>

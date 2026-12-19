@@ -1,5 +1,5 @@
 import type { MockExamSection, MockExam } from '../types/database'
-import { weightedNet } from './examSections'
+import { weightedNet, isLgsExamType } from './examSections'
 import { formatNetTr } from './homeSummaryCore'
 import { WHATSAPP_SIGNATURE } from './brand'
 
@@ -42,7 +42,7 @@ export function buildExamResultMessage(
   // LGS'te gerçek puan (500'lük) hesaplanamaz — ders katsayılarıyla tartılmış NET
   // eklenir, asla "puan" denmez.
   const weightedLine =
-    exam.exam_type === 'LGS' && lines.length > 0
+    isLgsExamType(exam.exam_type) && lines.length > 0
       ? `\n*Ağırlıklı Net: ${fmtNet(weightedNet(sections))}*`
       : ''
 

@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { X, Upload, Loader2 } from 'lucide-react'
+import { X, Upload, Loader2, Sparkles } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { useAccess } from '../../contexts/AccessContext'
 import { GRADES } from '../../types/database'
 import type { Student, Track } from '../../types/database'
 import { gradeCurriculum } from '../../lib/curriculum'
+import StudentAvatar from './StudentAvatar'
+import AvatarPickerModal from './AvatarPickerModal'
 
 interface AddStudentModalProps {
   onClose: () => void
@@ -69,6 +71,7 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
 
   const [saving, setSaving] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Koçluk kilidi varsayılanı kurumun tipinden gelir: Netlik gibi bireysel koçluk
@@ -245,6 +248,7 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
   }
 
   return (
+    <>
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
         <div className="modal-header">
@@ -259,34 +263,23 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-body">
           <div className="field">
-            <label>Profil Fotoğrafı</label>
+            <label>Profil Avatarı / Fotoğrafı</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {photoUrl ? (
-                <img
-                  src={photoUrl}
-                  alt="Önizleme"
-                  style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '50%',
-                    background: 'var(--surface-alt)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 18,
-                    fontWeight: 600,
-                    color: 'var(--ink-soft)'
-                  }}
-                >
-                  {fullName ? fullName.charAt(0).toUpperCase() : '?'}
-                </div>
-              )}
+              <StudentAvatar
+                fullName={fullName || '?'}
+                photoUrl={photoUrl || null}
+                targetProgram={targetProgram || null}
+                size={52}
+              />
 
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowAvatarPicker(true)}
+                >
+                  <Sparkles size={13} /> Avatar Seç
+                </button>
                 <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', margin: 0 }}>
                   {uploadingPhoto ? (
                     <>
@@ -301,7 +294,7 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
                 </label>
                 {photoUrl && (
                   <button type="button" className="btn btn-ghost btn-sm" style={{ color: 'var(--critical-text)' }} onClick={() => setPhotoUrl('')}>
-                    Kaldır
+                    Sıfırla
                   </button>
                 )}
               </div>
@@ -480,5 +473,19 @@ export default function AddStudentModal({ onClose, onCreated, editingStudent }: 
         </form>
       </div>
     </div>
+
+    {showAvatarPicker && (
+      <AvatarPickerModal
+        fullName={fullName || 'Yeni Öğrenci'}
+        targetProgram={targetProgram || null}
+        initialPhotoUrl={photoUrl || null}
+        onClose={() => setShowAvatarPicker(false)}
+        onSelect={(newUrl) => {
+          setPhotoUrl(newUrl ?? '')
+          setShowAvatarPicker(false)
+        }}
+      />
+    )}
+    </>
   )
 }

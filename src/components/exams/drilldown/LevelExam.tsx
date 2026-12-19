@@ -1,5 +1,6 @@
 import { formatNetTr } from '../../../lib/homeSummaryCore'
 import { examDetail } from '../../../lib/examDrilldown'
+import { isLgsExamType } from '../../../lib/examSections'
 import DivergingBarList from '../../charts/DivergingBarList'
 import LossBarChart from '../../charts/LossBarChart'
 import StackedBarChart from '../../charts/StackedBarChart'
@@ -26,7 +27,7 @@ export default function LevelExam({ report, exams, role, palette: pal, state, go
   const prev = detail.index > 0 ? series[detail.index - 1] : null
   const next = series[detail.index + 1] ?? null
   const raw = exams.find((e) => e.id === p.exam_id)
-  const isLgs = report.exam_type === 'LGS'
+  const isLgs = isLgsExamType(report.exam_type)
 
   const sections = raw?.sections ?? []
   const q = sections.reduce((a, s) => a + s.max_questions, 0)

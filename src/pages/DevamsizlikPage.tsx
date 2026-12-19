@@ -5,6 +5,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { fetchStudents } from '../lib/students'
 import { useAccess } from '../contexts/AccessContext'
 import PageHeader from '../components/layout/PageHeader'
+import StudentAvatar from '../components/students/StudentAvatar'
 import Sparkline from '../components/charts/Sparkline'
 import AddAbsenceModal from '../components/attendance/AddAbsenceModal'
 import { openWhatsAppChat } from '../lib/whatsapp'
@@ -577,13 +578,12 @@ export default function DevamsizlikPage() {
                           background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer',
                         }}
                       >
-                        <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--measured-bg)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0, border: '1px solid var(--border-soft)' }}>
-                          {summary.student.photo_url ? (
-                            <img src={summary.student.photo_url} alt={summary.student.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            summary.student.full_name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
-                          )}
-                        </div>
+                        <StudentAvatar
+                          fullName={summary.student.full_name}
+                          photoUrl={summary.student.photo_url}
+                          targetProgram={summary.student.target_program}
+                          size={44}
+                        />
 
                         <div style={{ flex: '0 0 160px', minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>

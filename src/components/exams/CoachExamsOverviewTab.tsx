@@ -9,6 +9,7 @@ import {
   Filter,
 } from 'lucide-react'
 import type { Student, MockExam, MockExamSection } from '../../types/database'
+import { isLgsExamType } from '../../lib/examSections'
 import { countExamsWithoutTopics } from '../../lib/examReport'
 import LossBarChart from '../charts/LossBarChart'
 
@@ -274,7 +275,7 @@ export default function CoachExamsOverviewTab({ students, allExams }: CoachExams
                       <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>
                         {latestExam.totalNet.toFixed(2).replace('.', ',')} net
                       </div>
-                      {latestExam.exam_type === 'LGS' && (
+                      {isLgsExamType(latestExam.exam_type) && (
                         <div style={{ fontSize: 10, color: 'var(--ink-faint)' }} title="LGS katsayılı net (LGS puanı değildir)">katsayılı</div>
                       )}
 

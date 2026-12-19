@@ -7,7 +7,7 @@
 
 import { supabase, isSupabaseConfigured } from './supabase'
 import { fetchStudents } from './students'
-import { weightedNet } from './examSections'
+import { weightedNet, isLgsExamType } from './examSections'
 import { mondayOf, weekKey } from './weeks'
 import {
   buildHomeSummary,
@@ -168,7 +168,7 @@ export async function loadHomeSummary(scope: StudentScope): Promise<HomeSummary>
     const secs = sections.filter((s) => s.mock_exam_id === exam.id)
     // LGS'te toplam = ders katsayılı net (LGS puanı değildir); YKS ham toplam.
     const totalNet = round2(
-      exam.exam_type === 'LGS' ? weightedNet(secs) : secs.reduce((sum, s) => sum + Number(s.net), 0)
+      isLgsExamType(exam.exam_type) ? weightedNet(secs) : secs.reduce((sum, s) => sum + Number(s.net), 0)
     )
     const topicResultsCount = topicCountsByExam[exam.id] || 0
     return {

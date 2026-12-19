@@ -5,7 +5,7 @@
  */
 import type { CoachPlanFocus, ExamType, Grade } from '../types/database'
 import { calcNet, round2 } from './examReport'
-import { SECTIONS_CONFIG, weightedNet, wrongPenaltyFor } from './examSections'
+import { SECTIONS_CONFIG, weightedNet, wrongPenaltyFor, isLgsExamType } from './examSections'
 import { getMaxNetForExamType, type ErrorQuadrant, type Report360Data } from './report360Core'
 import { buildExamTrendLines, generateParentSupportTips } from './parentSummaryCore'
 
@@ -163,7 +163,7 @@ export function buildCoachReport(input: CoachReportInput): ClassReport {
   }
   const totalOf = (e: CRExam) => {
     const secs = [...sectionNets(e)].map(([section_name, net]) => ({ section_name, net }))
-    return round2(examType === 'LGS' ? weightedNet(secs) : secs.reduce((s, x) => s + x.net, 0))
+    return round2(isLgsExamType(examType) ? weightedNet(secs) : secs.reduce((s, x) => s + x.net, 0))
   }
 
   const excluded: ClassReport['excluded'] = []
@@ -329,7 +329,7 @@ export function buildCoachReport(input: CoachReportInput): ClassReport {
       return [s, avg(per)]
     }))
     // LGS: boşluklar katsayıyla tartılır, pay tartılı birimde bölünür, gain ham net'e geri çevrilir.
-    const kOf = (sec: string) => (examType === 'LGS' ? (SECTIONS_CONFIG.LGS.find((t) => t.name === sec)?.katsayi ?? 1) : 1)
+    const kOf = (sec: string) => (isLgsExamType(examType) ? (SECTIONS_CONFIG.LGS.find((t) => t.name === sec)?.katsayi ?? 1) : 1)
     const ks = sections.map(kOf)
     const gaps = sections.map((s) => Math.max(0, sectionQ.get(s)! - secMean.get(s)!))
     const wSum = gaps.reduce((a, g, i) => a + g * ks[i], 0)
@@ -443,7 +443,7 @@ export function studentCardText(
   r: StudentReport,
   o: OutputOpts & { weeksLeft: number | null; commitment: string | null; focus: CoachPlanFocus[] | null },
 ): string {
-  const star = o.examType === 'LGS' ? '*' : ''
+  const star = isLgsExamType(o.examType) ? '*' : ''
   const focus = (o.focus ?? r.focus).slice(0, 2)
   const lines = [
     `${r.name} — Deneme Karnem`,
@@ -482,7 +482,7 @@ export const parentTrendLines = (r: StudentReport, star = '') => buildExamTrendL
 export const studentCardChartProps = (r: StudentReport) => ({ exams: r.exams, missed: r.missed, target: r.shortTarget, mean: r.mean })
 
 export function parentSummaryText(r: StudentReport, extras: Pick<Report360Data, 'kpi'> | null, o: OutputOpts): string {
-  const star = o.examType === 'LGS' ? '*' : ''
+  const star = isLgsExamType(o.examType) ? '*' : ''
   const tc = extras?.kpi.taskCompletion4w
   const hasTc = !!tc && tc.totalTasks > 0
   const att = r.attendance

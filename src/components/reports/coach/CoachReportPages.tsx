@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { evaluatePlan, studentPageCount, PROFILE_LABEL, heatBand, type SignalLevel, type StudentReport } from '../../../lib/coachReportCore'
 import type { Report360Data } from '../../../lib/report360'
 import type { CoachPlan, ExamType } from '../../../types/database'
+import { isLgsExamType } from '../../../lib/examSections'
 import { formatNetTr } from '../../../lib/homeSummaryCore'
 import ParetoLossChart from '../../charts/ParetoLossChart'
 import PriorityMatrixChart from '../../charts/PriorityMatrixChart'
@@ -39,13 +40,13 @@ function Header({ p, sub, pageNo, pageTotal }: { p: Props; sub: string; pageNo: 
           <b>{r.name}</b>
           <span>
             Hedef: {p.examType} {fmt(r.target.value)} net{r.target.suggested ? ' (önerilen)' : ''}
-            {p.examType === 'LGS' && <abbr title={LGS_NOTE}>*</abbr>}
+            {isLgsExamType(p.examType) && <abbr title={LGS_NOTE}>*</abbr>}
             {weeks != null && weeks > 0 ? ` · sınava ${weeks} hafta` : ''}
           </span>
         </div>
       </div>
       <div className="cr-foot-fixed">
-        <span>{p.institutionName} · Rapor tarihi {dmy(p.reportDate)}{p.examType === 'LGS' && ` · * Toplamlar katsayılı nettir, ${LGS_NOTE}.`}</span>
+        <span>{p.institutionName} · Rapor tarihi {dmy(p.reportDate)}{isLgsExamType(p.examType) && ` · * Toplamlar katsayılı nettir, ${LGS_NOTE}.`}</span>
         <span>{r.name} · Sayfa {pageNo}/{pageTotal}</span>
       </div>
     </>
@@ -64,7 +65,7 @@ function Kpi({ label, value, sub, tone, title, star }: { label: string; value: s
 
 function Kpis({ p }: { p: Props }) {
   const r = p.report
-  const lgs = p.examType === 'LGS' ? LGS_NOTE : undefined
+  const lgs = isLgsExamType(p.examType) ? LGS_NOTE : undefined
   const star = lgs ? <abbr title={lgs}>*</abbr> : null
   const delta = r.prevDelta
   const starter = r.kind === 'baslangic'
@@ -151,10 +152,11 @@ function LastExamBars({ r }: { r: StudentReport }) {
 function PathTable({ r, examType }: { r: StudentReport; examType: ExamType }) {
   const sum = (f: (x: StudentReport['path'][number]) => number) => Math.round(r.path.reduce((a, x) => a + f(x), 0) * 100) / 100
   const gain = sum((x) => x.gain), meanSum = sum((x) => x.mean), targetSum = sum((x) => x.target)
-  const unit = examType === 'LGS' ? ' (ham net)' : ''
+  const isLgs = isLgsExamType(examType)
+  const unit = isLgs ? ' (ham net)' : ''
   return (
     <div className="cr-card">
-      <h4>{fmt(r.target.value)} NETE DERS BAZINDA YOL{examType === 'LGS' && <abbr title={LGS_NOTE}>*</abbr>} <small>boşluğa orantılı · koç düzenleyebilir{unit}</small></h4>
+      <h4>{fmt(r.target.value)} NETE DERS BAZINDA YOL{isLgs && <abbr title={LGS_NOTE}>*</abbr>} <small>boşluğa orantılı · koç düzenleyebilir{unit}</small></h4>
       <table className="cr-path">
         <thead><tr><th className="l">Bölüm</th><th>Ort.</th><th>Hedef</th><th>Artış</th><th>Verim</th></tr></thead>
         <tbody>
@@ -165,11 +167,11 @@ function PathTable({ r, examType }: { r: StudentReport; examType: ExamType }) {
             </tr>
           ))}
           <tr className="tot">
-            <td className="l">TOPLAM{examType === 'LGS' ? ' (ham net)' : ''}</td><td>{fmt(meanSum)}</td><td>{fmt(targetSum)}</td><td>{sgn(gain)}</td><td />
+            <td className="l">TOPLAM{isLgs ? ' (ham net)' : ''}</td><td>{fmt(meanSum)}</td><td>{fmt(targetSum)}</td><td>{sgn(gain)}</td><td />
           </tr>
         </tbody>
       </table>
-      {Math.abs(meanSum - r.mean) > 0.01 && <div className="cr-fnote">TOPLAM ortalaması bölüm ortalamaları toplamıdır; dönem ortalaması {fmt(r.mean)}{examType !== 'LGS' && ' (bölümler farklı deneme sayılarından hesaplanır)'}.</div>}
+      {Math.abs(meanSum - r.mean) > 0.01 && <div className="cr-fnote">TOPLAM ortalaması bölüm ortalamaları toplamıdır; dönem ortalaması {fmt(r.mean)}{!isLgs && ' (bölümler farklı deneme sayılarından hesaplanır)'}.</div>}
       <div className="cr-ladder-h">HEDEF MERDİVENİ <small>son {r.recentWindow} ort. {fmt(r.recentMean)} → {fmt(r.target.value)} net</small></div>
       <div className="cr-ladder">
         {r.ladder.map((v, i) => <div key={i} className={i === 3 ? 'top' : undefined} style={{ height: 26 + i * 6 }}><b>{v}</b></div>)}
@@ -260,7 +262,7 @@ function Root({ bare, children }: { bare?: boolean; children: ReactNode }) {
 
 export function CoachReportPages(p: Props) {
   const { report: r, extras, examType } = p
-  const lgsMark = examType === 'LGS' ? <abbr title={LGS_NOTE}>*</abbr> : null
+  const lgsMark = isLgsExamType(examType) ? <abbr title={LGS_NOTE}>*</abbr> : null
   const starter = r.kind === 'baslangic'
   const pages = studentPageCount(r, extras?.paretoLoss.bars ?? null)
   const hasTopics = pages === 3

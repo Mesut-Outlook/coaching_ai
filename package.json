@@ -28,6 +28,7 @@
     "test:report360": "tsx scripts/report360.selftest.ts",
     "test:coach-report": "tsx scripts/coachReport.selftest.ts",
     "test:excel-import": "tsx scripts/excelImport.selftest.ts",
+    "test:avatars": "tsx scripts/studentAvatars.selftest.ts",
     "seed:tyt-karne": "tsx scripts/seedTytTopicsFromKarne.ts",
     "seed:ek": "tsx scripts/seedEkYerlestirme.ts",
     "seed:universities": "tsx scripts/seedUniversityRankings.ts",

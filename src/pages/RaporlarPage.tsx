@@ -10,7 +10,8 @@ import { useAccess } from '../contexts/AccessContext'
 import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, WeeklyTask, CoachDecision, Topic, Subject, TaskType } from '../types/database'
 import { mondayOf, weekKey, fmtWeekRange } from '../lib/weeks'
-import { topicAppliesTo, gradeCurriculum } from '../lib/curriculum'
+import { topicAppliesTo } from '../lib/curriculum'
+import { defaultExamTypeForGrade } from '../lib/examSections'
 import RecommendList from '../components/reports/RecommendList'
 import { buildRecommendations, type RecommendOutput } from '../lib/recommendCore'
 import { loadReport360Data } from '../lib/report360'
@@ -111,8 +112,7 @@ export default function RaporlarPage() {
       // R3-3: Gelecek hafta için akıllı önerileri hesapla
       try {
         const student = students.find((s) => s.id === selectedStudentId)
-        const curr = student ? gradeCurriculum(student.grade) : 'YKS'
-        const examType = curr === 'LGS' ? 'LGS' : 'TYT'
+        const examType = defaultExamTypeForGrade(student?.grade)
         const r360 = await loadReport360Data(selectedStudentId, examType)
 
         const fourWeeksAgo = new Date(Date.now() - 28 * 86400000).toISOString().split('T')[0]

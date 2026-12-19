@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
 import { useAccess } from '../contexts/AccessContext'
 import type { ExamType } from '../types/database'
+import { ALL_EXAM_TYPES } from '../lib/examSections'
 import {
   aliasUpdates, resolveGroups, groupExams, matchStudent, parseSheetRows, planImport, rankInstitutionExams,
   type ExamGroup, type ImportAction, type ParsedSheet,
@@ -125,7 +126,7 @@ export default function DenemeIceAktarPage() {
         <div className="card xi-card">
           <label className="xi-field">Sınav türü
             <select value={examType} onChange={(e) => setExamType(e.target.value as ExamType)}>
-              <option value="TYT">TYT</option><option value="AYT">AYT</option><option value="LGS">LGS</option>
+              {ALL_EXAM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </label>
           <label className="xi-field">Excel dosyası (.xlsx)

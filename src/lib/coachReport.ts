@@ -2,6 +2,7 @@
 import { supabase } from './supabase'
 import { loadReport360Data, type Report360Data } from './report360'
 import { gradeCurriculum } from './curriculum'
+import { catalogExamTypeFor, isLgsExamType } from './examSections'
 import {
   buildCoachReport, defaultPeriod, type ClassReport, type CRCatalogSubject, type CRExam, type CRInstitutionExam, type CRStudent,
 } from './coachReportCore'
@@ -37,7 +38,7 @@ export async function loadCoachReport(
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ report: ClassReport; extras: Record<string, Report360Data | null>; extrasFailed: string[]; institutionName: string; examDate: string | null }> {
   const { institutionId, examType, periodFrom, periodTo } = scope
-  const curriculum = examType === 'LGS' ? 'LGS' : 'YKS'
+  const curriculum = isLgsExamType(examType) ? 'LGS' : 'YKS'
 
   // Kohort için kurumun bütün öğrencileri okunur; yalnız istenenlerin raporu döner.
   const students = (await pageAll<Student>((a, b) =>
@@ -45,10 +46,10 @@ export async function loadCoachReport(
       .order('id').range(a, b) as never)).filter((s) => gradeCurriculum(s.grade) === curriculum)
 
   const [catalogRows, instRows, instName, cal] = await Promise.all([
-    supabase.from('exam_subjects').select('id,label,section_name,question_count,sort_order').eq('exam_type', examType).order('sort_order'),
+    supabase.from('exam_subjects').select('id,label,section_name,question_count,sort_order').eq('exam_type', catalogExamTypeFor(examType)).order('sort_order'),
     supabase.from('institution_exams').select('id,name,exam_date').eq('institution_id', institutionId).eq('exam_type', examType),
     supabase.from('institutions').select('name').eq('id', institutionId).maybeSingle(),
-    supabase.from('exam_calendar').select('exam_date').eq('exam', examType === 'LGS' ? 'LGS' : 'YKS').maybeSingle(),
+    supabase.from('exam_calendar').select('exam_date').eq('exam', isLgsExamType(examType) ? 'LGS' : 'YKS').maybeSingle(),
   ])
   if (catalogRows.error) throw new Error(catalogRows.error.message)
   if (instRows.error) throw new Error(instRows.error.message)
@@ -95,9 +96,15 @@ export async function loadCoachReport(
     examsByStudent.set(e.student_id, l)
   }
 
-  const targetKey = examType === 'TYT' ? 'target_net_tyt' : examType === 'AYT' ? 'target_net_ayt' : 'target_net_lgs'
+  const targetKey = isLgsExamType(examType)
+    ? 'target_net_lgs'
+    : examType === 'TYT'
+      ? 'target_net_tyt'
+      : examType === 'AYT'
+        ? 'target_net_ayt'
+        : null
   const crStudents: CRStudent[] = students.map((s) => ({
-    id: s.id, full_name: s.full_name, grade: s.grade, target_net: s[targetKey] ?? null, exams: examsByStudent.get(s.id) ?? [],
+    id: s.id, full_name: s.full_name, grade: s.grade, target_net: targetKey ? (s[targetKey] ?? null) : null, exams: examsByStudent.get(s.id) ?? [],
   }))
 
   const full = buildCoachReport({

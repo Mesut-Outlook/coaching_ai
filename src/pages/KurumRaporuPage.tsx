@@ -6,6 +6,7 @@ import { loadCoachReport, defaultPeriod } from '../lib/coachReport'
 import { resolvePlans, type ClassReport } from '../lib/coachReportCore'
 import type { Report360Data } from '../lib/report360'
 import type { ExamType } from '../types/database'
+import { ALL_EXAM_TYPES } from '../lib/examSections'
 import { latestPlansFor, type PlanPair } from '../lib/coachPlans'
 import { CoachReportPages } from '../components/reports/coach/CoachReportPages'
 import { StudentCardPage } from '../components/reports/coach/StudentCardPage'
@@ -61,7 +62,7 @@ export default function KurumRaporuPage() {
           </label>
         )}
         <label>Sınav türü
-          <select value={examType} onChange={(e) => setExamType(e.target.value as ExamType)}>{(['TYT', 'AYT', 'LGS'] as const).map((t) => <option key={t}>{t}</option>)}</select>
+          <select value={examType} onChange={(e) => setExamType(e.target.value as ExamType)}>{ALL_EXAM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select>
         </label>
         <label>Dönem başı<input type="date" value={period.from} onChange={(e) => e.target.value && setPeriod({ ...period, from: e.target.value })} /></label>
         <label>Dönem sonu<input type="date" value={period.to} onChange={(e) => e.target.value && setPeriod({ ...period, to: e.target.value })} /></label>

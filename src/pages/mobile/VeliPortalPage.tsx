@@ -6,6 +6,7 @@ import ExamSectionsTable from '../../components/exams/ExamSectionsTable'
 import { EXCUSE_LABELS, SESSION_LABELS, STATUS_LABELS, formatDateTr } from '../../lib/attendance'
 import { portalBrand } from '../../lib/brand'
 import { PORTAL_THEME, roleBadgeStyle, roleTopBarStyle } from '../../lib/portalTheme'
+import StudentAvatar from '../../components/students/StudentAvatar'
 import type { AbsenceStatus, ExcuseType, SessionType } from '../../types/database'
 import StudentExamAnalysisView from '../../components/exams/StudentExamAnalysisView'
 import { PORTAL_PARENT_PALETTE } from '../../components/charts/chartPalette'
@@ -177,11 +178,19 @@ export default function VeliPortalPage() {
             gap: 12,
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {student.full_name}
-            </h2>
-            <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>Veli Bilgilendirme Portalı{brand ? ` · ${brand}` : ''}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <StudentAvatar
+              fullName={student.full_name}
+              photoUrl={student.photo_url}
+              targetProgram={student.target_program}
+              size={38}
+            />
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {student.full_name}
+              </h2>
+              <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>Veli Bilgilendirme Portalı{brand ? ` · ${brand}` : ''}</div>
+            </div>
           </div>
           <div style={roleBadgeStyle(theme)}>{theme.label}</div>
         </header>

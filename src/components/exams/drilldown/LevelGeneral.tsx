@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle, Lightbulb } from 'lucide-react'
 import type { RoleInsightItem } from '../../../lib/examInsights'
 import { formatNetTr } from '../../../lib/homeSummaryCore'
 import { allTopicLosses, examDetail, groupNetsByExam, recentStat } from '../../../lib/examDrilldown'
+import { isLgsExamType } from '../../../lib/examSections'
 import type { SubjectRowData } from '../../../lib/examReport'
 import ExamLineChart from '../../charts/ExamLineChart'
 import LossBarChart from '../../charts/LossBarChart'
@@ -38,9 +39,15 @@ export default function LevelGeneral({
   const [netView, setNetView] = useState<'grafik' | 'tablo'>('grafik')
   const [subjView, setSubjView] = useState<'kart' | 'tablo'>('kart')
   const [lossFilter, setLossFilter] = useState<number | 'ALL'>('ALL')
-  const isLgs = report.exam_type === 'LGS'
+  const isLgs = isLgsExamType(report.exam_type)
   const series = general.time_series
-  const target = targets[report.exam_type] ?? null
+  const target = isLgs
+    ? (targets.LGS ?? null)
+    : report.exam_type === 'TYT'
+      ? (targets.TYT ?? null)
+      : report.exam_type === 'AYT'
+        ? (targets.AYT ?? null)
+        : null
   const nets = series.map((p) => p.net)
   const hasTopics = useMemo(() => series.map((p) => examDetail(report, p.exam_id)?.hasTopics ?? false), [report, series])
   const topicSubject = useMemo(() => {

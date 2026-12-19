@@ -1,5 +1,6 @@
 import { studentCardChartProps, type StudentReport } from '../../../lib/coachReportCore'
 import type { CoachPlan, ExamType } from '../../../types/database'
+import { isLgsExamType } from '../../../lib/examSections'
 import { formatNetTr } from '../../../lib/homeSummaryCore'
 import { NetTrendChart } from './charts'
 
@@ -10,7 +11,7 @@ export type OutputProps = {
 }
 
 export function CardHead({ p, title }: { p: OutputProps; title: string }) {
-  const lgs = p.examType === 'LGS'
+  const lgs = isLgsExamType(p.examType)
   return (
     <>
       <div className="cr-head">
@@ -28,7 +29,7 @@ export function CardHead({ p, title }: { p: OutputProps; title: string }) {
 /** Öğrenci karnesi: tek sayfa, yalnız kendi gelişimi. Sıra, profil, takip önceliği ve başka öğrenci YOK. */
 export function StudentCardPage(p: OutputProps) {
   const r = p.report
-  const star = p.examType === 'LGS' ? <abbr title="LGS puanı değildir">*</abbr> : null
+  const star = isLgsExamType(p.examType) ? <abbr title="LGS puanı değildir">*</abbr> : null
   const focus = (p.plan ? p.plan.focus : r.focus).slice(0, 2)
   const commit = p.plan?.student_commitment
   return (
@@ -37,7 +38,7 @@ export function StudentCardPage(p: OutputProps) {
       <div className="cr-row" style={{ gridTemplateColumns: '1.5fr 1fr' }}>
         <div className="cr-card">
           <h4>NETLERİM <small>yalnız kendi denemelerim</small></h4>
-          <NetTrendChart own star={p.examType === 'LGS'} {...studentCardChartProps(r)} />
+          <NetTrendChart own star={isLgsExamType(p.examType)} {...studentCardChartProps(r)} />
         </div>
         <div className="cr-col">
           <div className="cr-card">

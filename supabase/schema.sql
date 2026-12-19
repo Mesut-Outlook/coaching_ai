@@ -372,7 +372,7 @@ create table if not exists mock_exams (
   student_id uuid not null references students(id) on delete cascade,
   name text not null,
   publisher text,
-  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')) default 'TYT',
+  exam_type text not null check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS')) default 'TYT',
   exam_date date not null,
   score numeric,
   percentile numeric,
@@ -385,7 +385,7 @@ create index if not exists mock_exams_student_id_idx on mock_exams(student_id);
 -- LGS deneme türü: yukarıdaki inline check mevcut bir tabloda güncellenmez
 -- ("create table if not exists" atlanır) — kısıtı düşürüp yeniden kuruyoruz.
 alter table mock_exams drop constraint if exists mock_exams_exam_type_check;
-alter table mock_exams add constraint mock_exams_exam_type_check check (exam_type in ('TYT', 'AYT', 'LGS'));
+alter table mock_exams add constraint mock_exams_exam_type_check check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS'));
 
 -- Deneme Karnesi ek kolonları (puan, yüzdelik, sıralar ve koç notu)
 alter table mock_exams add column if not exists score numeric;
@@ -437,7 +437,7 @@ end $$;
 -- Sınav yapısı kataloğu: karnedeki alt dersler ve soru sayıları (TYT/AYT/LGS).
 create table if not exists exam_subjects (
   id serial primary key,
-  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  exam_type text not null check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS')),
   section_name text not null,
   subject_id int not null references subjects(id),
   label text not null,
@@ -446,6 +446,8 @@ create table if not exists exam_subjects (
   sort_order int not null default 0,
   unique (exam_type, section_name, label)
 );
+alter table exam_subjects drop constraint if exists exam_subjects_exam_type_check;
+alter table exam_subjects add constraint exam_subjects_exam_type_check check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS'));
 create index if not exists exam_subjects_type_sec_idx on exam_subjects(exam_type, section_name);
 create index if not exists exam_subjects_subject_id_idx on exam_subjects(subject_id);
 
@@ -1618,7 +1620,7 @@ begin
         end,
         'latest_net', (
           select case
-            when me.exam_type = 'LGS' then (
+            when me.exam_type in ('LGS', '7 LGS', '8 LGS') then (
               select round(coalesce(sum(
                 case
                   when ms.section_name in ('Türkçe', 'Matematik', 'Fen Bilimleri') then ms.net * 4
@@ -1805,13 +1807,13 @@ begin
   if coalesce(btrim(p_name), '') = '' then
     return json_build_object('ok', false, 'error', 'Sınav adı gerekli.');
   end if;
-  if p_exam_type not in ('TYT', 'AYT', 'LGS') then
-    return json_build_object('ok', false, 'error', 'Sınav türü TYT, AYT veya LGS olmalı.');
+  if p_exam_type not in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS') then
+    return json_build_object('ok', false, 'error', 'Geçersiz sınav türü.');
   end if;
   if p_exam_date is null or p_exam_date > current_date then
     return json_build_object('ok', false, 'error', 'Sınav tarihi bugünden ileri olamaz.');
   end if;
-  v_penalty := case when p_exam_type = 'LGS' then 3 else 4 end;
+  v_penalty := case when p_exam_type in ('LGS', '7 LGS', '8 LGS') then 3 else 4 end;
 
   select count(*) into v_bad
   from jsonb_to_recordset(coalesce(p_sections, '[]'::jsonb))
@@ -2123,7 +2125,7 @@ begin
   if v_name = '' then
     raise exception 'Deneme adı zorunludur.';
   end if;
-  if v_exam_type not in ('TYT', 'AYT', 'LGS') then
+  if v_exam_type not in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS') then
     raise exception 'Geçersiz sınav türü: %', coalesce(v_exam_type, 'null');
   end if;
   if v_exam_date is null then
@@ -2139,7 +2141,7 @@ begin
   end if;
 
   -- Ceza katsayısı sunucuda belirlenir
-  v_wrong_penalty := case when v_exam_type = 'LGS' then 3 else 4 end;
+  v_wrong_penalty := case when v_exam_type in ('LGS', '7 LGS', '8 LGS') then 3 else 4 end;
 
   -- Bölüm doğrulama: D + Y <= S ve negatif olmama kontrolü
   if exists (
@@ -2774,7 +2776,7 @@ create policy "parent_summary_log: öğrenciyi görebilen koç ekler" on parent_
 -- 3. topic_weights: ÖSYM / MEB konu soru dağılım ağırlıkları (R4-1)
 create table if not exists topic_weights (
   id serial primary key,
-  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  exam_type text not null check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS')),
   exam_topic_id int not null references exam_topics(id) on delete cascade,
   avg_questions numeric(5,2) not null,
   source text not null,
@@ -2782,6 +2784,8 @@ create table if not exists topic_weights (
   year_to int,
   unique (exam_type, exam_topic_id, source)
 );
+alter table topic_weights drop constraint if exists topic_weights_exam_type_check;
+alter table topic_weights add constraint topic_weights_exam_type_check check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS'));
 
 create index if not exists topic_weights_exam_topic_idx on topic_weights(exam_type, exam_topic_id);
 
@@ -2860,7 +2864,7 @@ for each row execute function trg_weekly_tasks_subject_id();
 create table if not exists institution_exams (
   id uuid primary key default gen_random_uuid(),
   institution_id uuid not null references institutions(id) on delete cascade,
-  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  exam_type text not null check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS')),
   name text not null,
   publisher text,
   exam_date date not null,
@@ -2868,6 +2872,8 @@ create table if not exists institution_exams (
   created_at timestamptz not null default now(),
   unique (institution_id, exam_type, exam_date, name)
 );
+alter table institution_exams drop constraint if exists institution_exams_exam_type_check;
+alter table institution_exams add constraint institution_exams_exam_type_check check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS'));
 
 alter table mock_exams add column if not exists institution_exam_id uuid references institution_exams(id) on delete set null;
 create unique index if not exists mock_exams_student_inst_exam_uq
@@ -2878,7 +2884,7 @@ alter table students add column if not exists import_aliases text[] not null def
 create table if not exists coach_plans (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references students(id) on delete cascade,
-  exam_type text not null check (exam_type in ('TYT', 'AYT', 'LGS')),
+  exam_type text not null check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS')),
   period_from date not null,
   period_to date not null,
   focus jsonb not null default '[]',
@@ -2887,6 +2893,8 @@ create table if not exists coach_plans (
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now()
 );
+alter table coach_plans drop constraint if exists coach_plans_exam_type_check;
+alter table coach_plans add constraint coach_plans_exam_type_check check (exam_type in ('TYT', 'AYT', '9 GİS', '10 GİS', '11 GİS', '12 GİS', 'LGS', '7 LGS', '8 LGS'));
 alter table coach_plans drop constraint if exists coach_plans_period_check;
 alter table coach_plans add constraint coach_plans_period_check check (period_to >= period_from);
 create index if not exists coach_plans_student_idx on coach_plans(student_id, created_at desc);

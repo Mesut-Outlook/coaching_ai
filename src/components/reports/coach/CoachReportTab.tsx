@@ -3,7 +3,7 @@ import { Copy, MessageCircle, Printer, ClipboardList } from 'lucide-react'
 import { loadCoachReport, defaultPeriod } from '../../../lib/coachReport'
 import { parentSummaryText, resolvePlans, type ClassReport } from '../../../lib/coachReportCore'
 import type { Report360Data } from '../../../lib/report360'
-import { gradeCurriculum } from '../../../lib/curriculum'
+import { allowedExamTypesForGrade, defaultExamTypeForGrade } from '../../../lib/examSections'
 import type { ExamType, Student } from '../../../types/database'
 import { latestPlans, type PlanPair } from '../../../lib/coachPlans'
 import { useAccess } from '../../../contexts/useAccess'
@@ -18,8 +18,8 @@ type Output = 'koc' | 'ogrenci' | 'veli'
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function CoachReportTab({ student }: { student: Student }) {
-  const types: ExamType[] = gradeCurriculum(student.grade) === 'LGS' ? ['LGS'] : ['TYT', 'AYT']
-  const [examType, setExamType] = useState<ExamType>(types[0])
+  const types = allowedExamTypesForGrade(student.grade)
+  const [examType, setExamType] = useState<ExamType>(() => defaultExamTypeForGrade(student.grade))
   const [period, setPeriod] = useState(() => { const p = defaultPeriod(new Date()); return { from: p.from, to: p.to } })
   const [state, setState] = useState<
     | { status: 'loading' } | { status: 'error'; message: string }

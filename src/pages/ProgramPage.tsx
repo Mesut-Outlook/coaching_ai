@@ -24,7 +24,8 @@ import { isKonseptInstitution } from '../lib/brand'
 import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, Topic, WeeklyTask, Subject, TaskType, ExamType } from '../types/database'
 import { mondayOf, weekKey, fmtWeekRange, DAYS } from '../lib/weeks'
-import { subjectAppliesTo, gradeCurriculum } from '../lib/curriculum'
+import { subjectAppliesTo } from '../lib/curriculum'
+import { defaultExamTypeForGrade } from '../lib/examSections'
 import { openWhatsAppChat } from '../lib/whatsapp'
 import { loadReport360Data } from '../lib/report360'
 import { buildRecommendations, type RecommendItem } from '../lib/recommendCore'
@@ -517,8 +518,7 @@ export default function ProgramPage() {
     if (!selectedStudentId || !selectedStudent || !isSupabaseConfigured) return
     setGeneratingDraft(true)
     try {
-      const isLgs = gradeCurriculum(selectedStudent.grade) === 'LGS'
-      const examType: ExamType = isLgs ? 'LGS' : 'TYT'
+      const examType: ExamType = defaultExamTypeForGrade(selectedStudent.grade)
 
       // 1. 360 rapor verisini yükle
       const r360 = await loadReport360Data(selectedStudentId, examType)

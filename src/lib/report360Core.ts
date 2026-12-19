@@ -1,15 +1,21 @@
 import type { ExamType, Grade, ErrorType, ErrorBasketItem } from '../types/database'
-import { SECTIONS_CONFIG } from './examSections'
+import { SECTIONS_CONFIG, isLgsExamType, wrongPenaltyFor } from './examSections'
 
 /** Sınav türüne göre maksimum net / soru sayısı sınırı */
 export function getMaxNetForExamType(examType: ExamType): number {
-  if (examType === 'TYT') {
+  if (examType === 'TYT' || examType === '11 GİS' || examType === '12 GİS') {
     return SECTIONS_CONFIG.TYT.reduce((sum, s) => sum + s.max, 0)
+  }
+  if (examType === '9 GİS') {
+    return SECTIONS_CONFIG['9 GİS'].reduce((sum, s) => sum + s.max, 0)
+  }
+  if (examType === '10 GİS') {
+    return SECTIONS_CONFIG['10 GİS'].reduce((sum, s) => sum + s.max, 0)
   }
   if (examType === 'AYT') {
     return 80 // SAY/EA/SÖZ 40 + 40
   }
-  if (examType === 'LGS') {
+  if (isLgsExamType(examType)) {
     // LGS katsayılı net: Türkçe(20*4) + Mat(20*4) + Fen(20*4) + İnkılap(10*1) + Din(10*1) + İng(10*1) = 270
     return 270
   }
@@ -429,7 +435,7 @@ export function calculateMedian(values: number[]): number {
 
 export function buildReport360(input: Report360Input): Report360Data {
   const now = input.referenceDate || new Date()
-  const penalty = input.wrongPenalty ?? (input.examType === 'LGS' ? 3 : 4)
+  const penalty = input.wrongPenalty ?? wrongPenaltyFor(input.examType)
 
   // Denemeleri tarihe göre kronolojik sırala (en eskiden en yeniye)
   const sortedExams = [...input.exams].sort(

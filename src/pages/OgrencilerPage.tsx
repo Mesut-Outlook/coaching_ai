@@ -2,13 +2,15 @@ import { useEffect, useState, useMemo, Fragment } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { 
   ArrowLeft, ChevronRight, ChevronDown, Plus, Search, TrendingUp, Award,
-  CheckSquare, MoreVertical, MessageCircle, Smartphone, UserX,
+  CheckSquare, MoreVertical, MessageCircle, Smartphone, UserX, Camera,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { WHATSAPP_SIGNATURE } from '../lib/brand'
 import PageHeader from '../components/layout/PageHeader'
 import ProgressRing from '../components/charts/ProgressRing'
 import AddStudentModal from '../components/students/AddStudentModal'
+import StudentAvatar from '../components/students/StudentAvatar'
+import AvatarPickerModal from '../components/students/AvatarPickerModal'
 import ExamSectionsTable from '../components/exams/ExamSectionsTable'
 import ExamShareButtons from '../components/exams/ExamShareButtons'
 import StudentExamAnalysisView from '../components/exams/StudentExamAnalysisView'
@@ -25,7 +27,7 @@ import CoachingLockedState from '../components/common/CoachingLockedState'
 import type { Student, MockExam, MockExamSection, WeeklyTask, CoachDecision, Topic, Subject, AttendanceRecord, ExamType } from '../types/database'
 import { EXCUSE_LABELS, SESSION_LABELS, STATUS_LABELS, formatDateTr } from '../lib/attendance'
 import { topicAppliesTo, gradeCurriculum } from '../lib/curriculum'
-import { weightedNet } from '../lib/examSections'
+import { isLgsExamType, weightedNet } from '../lib/examSections'
 import { formatNetTr } from '../lib/homeSummaryCore'
 
 type ActiveTab = 'overview' | 'report' | 'koc-raporu' | 'exams' | 'analysis' | 'subjects' | 'tasks' | 'attendance'
@@ -84,6 +86,7 @@ export default function OgrencilerPage() {
   const [showArchived, setShowArchived] = useState(false)
   const [menuOpenStudentId, setMenuOpenStudentId] = useState<string | null>(null)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
+  const [avatarPickerStudent, setAvatarPickerStudent] = useState<Student | null>(null)
   
   // State for single-student detail view
   const [searchParams, setSearchParams] = useSearchParams()
@@ -108,7 +111,7 @@ export default function OgrencilerPage() {
     const examName = isLgs ? 'LGS' : 'TYT'
 
     // Son deneme (bu sınav türündeki en son deneme)
-    const latestExam = studentData.exams.find(e => e.exam_type === examName)
+    const latestExam = studentData.exams.find(e => (isLgs ? isLgsExamType(e.exam_type) : e.exam_type === examName))
     let lastNet: number | null = null
     if (latestExam) {
       const examSecs = studentData.sections.filter(sec => sec.mock_exam_id === latestExam.id)
@@ -371,13 +374,13 @@ export default function OgrencilerPage() {
     // Group exams with their nets
     const examNets = exams.map(exam => {
       const examSecs = sections.filter(s => s.mock_exam_id === exam.id)
-      const totalNet = Math.round((exam.exam_type === 'LGS' ? weightedNet(examSecs) : examSecs.reduce((sum, s) => sum + Number(s.net), 0)) * 100) / 100
+      const totalNet = Math.round((isLgsExamType(exam.exam_type) ? weightedNet(examSecs) : examSecs.reduce((sum, s) => sum + Number(s.net), 0)) * 100) / 100
       return { exam, totalNet }
     })
 
     const tytExams = examNets.filter(e => e.exam.exam_type === 'TYT').slice(0, 5).reverse()
     const aytExams = examNets.filter(e => e.exam.exam_type === 'AYT').slice(0, 5).reverse()
-    const lgsExams = examNets.filter(e => e.exam.exam_type === 'LGS').slice(0, 5).reverse()
+    const lgsExams = examNets.filter(e => isLgsExamType(e.exam.exam_type)).slice(0, 5).reverse()
 
     const averageTytNet = tytExams.length
       ? Math.round((tytExams.reduce((sum, e) => sum + e.totalNet, 0) / tytExams.length) * 10) / 10
@@ -482,6 +485,20 @@ export default function OgrencilerPage() {
           />
         )}
 
+        {avatarPickerStudent && (
+          <AvatarPickerModal
+            student={avatarPickerStudent}
+            onClose={() => setAvatarPickerStudent(null)}
+            onSaved={(updatedStudent) => {
+              setStudents(prev => prev.map(st => st.id === updatedStudent.id ? updatedStudent : st))
+              if (studentData && studentData.student.id === updatedStudent.id) {
+                setStudentData({ ...studentData, student: updatedStudent })
+              }
+              setAvatarPickerStudent(null)
+            }}
+          />
+        )}
+
         {!isSupabaseConfigured && (
           <div className="card" style={{ padding: 16, marginBottom: 20, background: 'var(--warning-bg)', border: 'none', color: 'var(--warning-text)', fontSize: 13 }}>
             Supabase bağlı değil — Lütfen Supabase kurulumunu tamamlayın.
@@ -534,13 +551,27 @@ export default function OgrencilerPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
-                    <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--measured-bg)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flexShrink: 0, border: '1px solid var(--border-soft)' }}>
-                      {s.photo_url ? (
-                        <img src={s.photo_url} alt={s.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        s.full_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      className="av-trigger"
+                      title="Avatar veya fotoğraf değiştir"
+                      aria-label={`${s.full_name} avatarını değiştir`}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setAvatarPickerStudent(s)
+                      }}
+                    >
+                      <StudentAvatar
+                        fullName={s.full_name}
+                        photoUrl={s.photo_url}
+                        targetProgram={s.target_program}
+                        size={56}
+                      />
+                      <span className="av-trigger-badge" aria-hidden="true">
+                        <Camera size={11} />
+                      </span>
+                    </button>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <h3 style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
                         {s.full_name}
@@ -582,6 +613,18 @@ export default function OgrencilerPage() {
                           overflow: 'hidden'
                         }}
                       >
+                        <button
+                          type="button"
+                          style={{ padding: '8px 12px', fontSize: 12, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--ink)', width: '100%' }}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            setAvatarPickerStudent(s)
+                            setMenuOpenStudentId(null)
+                          }}
+                        >
+                          Avatar / Fotoğraf
+                        </button>
                         <button
                           type="button"
                           style={{ padding: '8px 12px', fontSize: 12, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--ink)', width: '100%' }}
@@ -672,13 +715,24 @@ export default function OgrencilerPage() {
       {/* Student Profile Header */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between', alignItems: 'center', marginBottom: 26, marginTop: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--measured-bg)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 26, border: '2px solid var(--border-soft)', flexShrink: 0 }}>
-            {student.photo_url ? (
-              <img src={student.photo_url} alt={student.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              student.full_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-            )}
-          </div>
+          <button
+            type="button"
+            className="av-trigger"
+            title="Avatar veya fotoğraf değiştir"
+            aria-label={`${student.full_name} avatarını değiştir`}
+            onClick={() => setAvatarPickerStudent(student)}
+          >
+            <StudentAvatar
+              fullName={student.full_name}
+              photoUrl={student.photo_url}
+              targetProgram={student.target_program}
+              size={88}
+              borderWidth={2}
+            />
+            <span className="av-trigger-badge av-badge-lg" aria-hidden="true">
+              <Camera size={14} />
+            </span>
+          </button>
           <div>
             <h1 style={{ fontSize: 24, margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
               {student.full_name}
@@ -850,6 +904,20 @@ export default function OgrencilerPage() {
               setStudentData({ ...studentData, student: updatedStudent })
             }
             setEditingStudent(null)
+          }}
+        />
+      )}
+
+      {avatarPickerStudent && (
+        <AvatarPickerModal
+          student={avatarPickerStudent}
+          onClose={() => setAvatarPickerStudent(null)}
+          onSaved={(updatedStudent) => {
+            setStudents(prev => prev.map(st => st.id === updatedStudent.id ? updatedStudent : st))
+            if (studentData && studentData.student.id === updatedStudent.id) {
+              setStudentData({ ...studentData, student: updatedStudent })
+            }
+            setAvatarPickerStudent(null)
           }}
         />
       )}
@@ -1091,7 +1159,7 @@ export default function OgrencilerPage() {
                 <tbody>
                   {exams.map(exam => {
                     const examSecs = sections.filter(s => s.mock_exam_id === exam.id)
-                    const totalNet = Math.round((exam.exam_type === 'LGS' ? weightedNet(examSecs) : examSecs.reduce((sum, s) => sum + Number(s.net), 0)) * 100) / 100
+                    const totalNet = Math.round((isLgsExamType(exam.exam_type) ? weightedNet(examSecs) : examSecs.reduce((sum, s) => sum + Number(s.net), 0)) * 100) / 100
                     const isOpen = expandedExamId === exam.id
                     return (
                       <Fragment key={exam.id}>
@@ -1113,9 +1181,9 @@ export default function OgrencilerPage() {
                           <td style={{ padding: '12px', color: 'var(--ink-faint)' }}>
                             {examSecs.map(s => `${s.section_name}: ${formatNetTr(Number(s.net))}`).join(' · ')}
                           </td>
-                          <td title={exam.exam_type === 'LGS' ? 'LGS katsayılı net (LGS puanı değildir)' : undefined} style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: 'var(--indigo-600)', fontSize: 14 }}>
+                          <td title={isLgsExamType(exam.exam_type) ? 'LGS katsayılı net (LGS puanı değildir)' : undefined} style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: 'var(--indigo-600)', fontSize: 14 }}>
                             {formatNetTr(totalNet)}
-                            {exam.exam_type === 'LGS' && <div style={{ fontSize: 10, color: 'var(--ink-faint)', fontWeight: 400 }}>katsayılı</div>}
+                            {isLgsExamType(exam.exam_type) && <div style={{ fontSize: 10, color: 'var(--ink-faint)', fontWeight: 400 }}>katsayılı</div>}
                           </td>
                         </tr>
                         {isOpen && (
@@ -1409,7 +1477,7 @@ export default function OgrencilerPage() {
         const enrichExam = (e?: MockExam) => {
           if (!e) return null
           const secs = studentData.sections.filter(s => s.mock_exam_id === e.id)
-          const isLgs = e.exam_type === 'LGS'
+          const isLgs = isLgsExamType(e.exam_type)
           const net = isLgs
             ? weightedNet(secs.map(s => ({ section_name: s.section_name, net: Number(s.net) || 0 })))
             : secs.reduce((sum, s) => sum + (Number(s.net) || 0), 0)

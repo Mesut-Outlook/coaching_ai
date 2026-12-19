@@ -11,7 +11,7 @@ import {
   Users,
   Clock,
 } from 'lucide-react'
-import { gradeCurriculum } from '../../lib/curriculum'
+import { allowedExamTypesForGrade, defaultExamTypeForGrade, isLgsExamType } from '../../lib/examSections'
 import { loadReport360Data, type Report360Data } from '../../lib/report360'
 import TargetTrajectoryChart from '../charts/TargetTrajectoryChart'
 import ParetoLossChart from '../charts/ParetoLossChart'
@@ -39,9 +39,8 @@ export default function Report360View({
   studentGrade,
   onSetTargetNet,
 }: Report360ViewProps) {
-  const isLgsStudent = gradeCurriculum(studentGrade as any) === 'LGS'
-  const availableExamTypes: ExamType[] = isLgsStudent ? ['LGS'] : ['TYT', 'AYT']
-  const [selectedExamType, setSelectedExamType] = useState<ExamType>(isLgsStudent ? 'LGS' : 'TYT')
+  const availableExamTypes = allowedExamTypesForGrade(studentGrade)
+  const [selectedExamType, setSelectedExamType] = useState<ExamType>(() => defaultExamTypeForGrade(studentGrade))
 
   const [data, setData] = useState<Report360Data | null>(null)
   const [loading, setLoading] = useState(true)
@@ -121,7 +120,7 @@ export default function Report360View({
             })}
           </div>
 
-          {selectedExamType === 'LGS' && (
+          {isLgsExamType(selectedExamType) && (
             <div
               style={{
                 display: 'flex',
@@ -426,7 +425,13 @@ export default function Report360View({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16 }}>
             <CurriculumProgressChart
               data={data.curriculum}
-              curriculumTitle={isLgsStudent ? 'LGS müfredatı (8. sınıf)' : 'YKS müfredatı (TYT + AYT)'}
+              curriculumTitle={
+                isLgsExamType(selectedExamType)
+                  ? studentGrade === '7. Sınıf'
+                    ? 'LGS müfredatı (7. sınıf)'
+                    : 'LGS müfredatı (8. sınıf)'
+                  : 'YKS müfredatı (TYT + AYT)'
+              }
             />
 
             <ConsistencyDumbbellChart

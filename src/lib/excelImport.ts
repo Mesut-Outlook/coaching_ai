@@ -1,6 +1,7 @@
 /** Excel içe aktarma — G/Ç katmanı (bağımlılıksız okuyucu: xlsxRead.ts). */
 import type { ExamType, InstitutionExam, SaveExamReportPayload, Student } from '../types/database'
 import { gradeCurriculum } from './curriculum'
+import { catalogExamTypeFor, isLgsExamType } from './examSections'
 import type { CRCatalogSubject, CRSubjectResult } from './coachReportCore'
 import { supabase } from './supabase'
 import { pageAll, findOrCreateInstitutionExam } from './institutionExams'
@@ -24,13 +25,13 @@ export type ImportContext = {
 }
 
 export async function loadImportContext(institutionId: string, examType: ExamType): Promise<ImportContext> {
-  const curriculum = examType === 'LGS' ? 'LGS' : 'YKS' // sınav türüne uymayan müfredattaki öğrenci listede çıkmaz
+  const curriculum = isLgsExamType(examType) ? 'LGS' : 'YKS' // sınav türüne uymayan müfredattaki öğrenci listede çıkmaz
   const all = await pageAll<Pick<Student, 'id' | 'full_name' | 'import_aliases' | 'grade'>>((a, b) =>
     supabase.from('students').select('id,full_name,import_aliases,grade').eq('institution_id', institutionId)
       .eq('is_active', true).order('id').range(a, b) as never)
   const students = all.filter((s) => gradeCurriculum(s.grade) === curriculum).map(({ grade: _g, ...s }) => s)
   const [cat, inst] = await Promise.all([
-    supabase.from('exam_subjects').select('id,label,section_name,question_count,sort_order,choice_group').eq('exam_type', examType).order('sort_order'),
+    supabase.from('exam_subjects').select('id,label,section_name,question_count,sort_order,choice_group').eq('exam_type', catalogExamTypeFor(examType)).order('sort_order'),
     supabase.from('institution_exams').select('*').eq('institution_id', institutionId).eq('exam_type', examType),
   ])
   if (cat.error) throw new Error(cat.error.message)

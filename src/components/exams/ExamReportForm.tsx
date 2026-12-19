@@ -22,8 +22,15 @@ import type {
   InstitutionExam,
   SaveExamReportPayload,
 } from '../../types/database'
-import { getExamSections, weightedNet, wrongPenaltyFor } from '../../lib/examSections'
-import { gradeCurriculum } from '../../lib/curriculum'
+import {
+  allowedExamTypesForGrade,
+  catalogExamTypeFor,
+  defaultExamTypeForGrade,
+  getExamSections,
+  isLgsExamType,
+  weightedNet,
+  wrongPenaltyFor,
+} from '../../lib/examSections'
 import { round2, calcNet, calcSubjectAccuracy, calcTopicAccuracy } from '../../lib/examReport'
 
 export interface ExamReportFormProps {
@@ -147,16 +154,19 @@ export default function ExamReportForm({
     if (ie) { setExamName(ie.name); setPublisher(ie.publisher ?? ''); setExamDate(ie.exam_date) }
   }
 
-  const studentCurriculum = currentStudent ? gradeCurriculum(currentStudent.grade) : null
+  const allowedExamTypes = useMemo(
+    () => allowedExamTypesForGrade(currentStudent?.grade),
+    [currentStudent?.grade]
+  )
 
-  // Sınav türü uyumluluğu
+  // Sınav türü uyumluluğu: öğrenci değişince geçerli sınav türlerinden birine geç
   useEffect(() => {
-    if (!studentCurriculum) return
+    if (!currentStudent || editingExamId) return
     setExamType((prev) => {
-      if (studentCurriculum === 'LGS') return 'LGS'
-      return prev === 'LGS' ? 'TYT' : prev
+      if (allowedExamTypes.includes(prev)) return prev
+      return defaultExamTypeForGrade(currentStudent.grade)
     })
-  }, [studentCurriculum])
+  }, [currentStudent, allowedExamTypes, editingExamId])
 
   // Katalog verilerini yükle (exam_subjects + exam_topics)
   useEffect(() => {
@@ -191,7 +201,13 @@ export default function ExamReportForm({
 
   // Aktif sınav türünün katalog alt dersleri
   const currentExamSubjects = useMemo(() => {
-    return catalogSubjects.filter((s) => s.exam_type === examType)
+    const exact = catalogSubjects.filter((s) => s.exam_type === examType)
+    if (exact.length > 0) return exact
+    const fallbackType = catalogExamTypeFor(examType)
+    if (fallbackType !== examType) {
+      return catalogSubjects.filter((s) => s.exam_type === fallbackType)
+    }
+    return []
   }, [catalogSubjects, examType])
 
   // Seçmeli gruplar için varsayılan seçimleri hazırla
@@ -400,7 +416,7 @@ export default function ExamReportForm({
     const accuracy = totalQuestions > 0 ? round2((totalCorrect / totalQuestions) * 100) : 0
 
     const weighted =
-      examType === 'LGS'
+      isLgsExamType(examType)
         ? weightedNet(computedSections.map((s) => ({ section_name: s.name, net: s.net })))
         : null
 
@@ -781,17 +797,17 @@ export default function ExamReportForm({
                 <select
                   value={examType}
                   onChange={(e) => setExamType(e.target.value as ExamType)}
-                  disabled={studentCurriculum === 'LGS' || !!editingExamId}
+                  disabled={allowedExamTypes.length <= 1 || !!editingExamId}
                   style={{ fontWeight: 700 }}
                 >
-                  {studentCurriculum === 'LGS' ? (
-                    <option value="LGS">LGS</option>
-                  ) : (
-                    <>
-                      <option value="TYT">TYT</option>
-                      <option value="AYT">AYT</option>
-                    </>
+                  {editingExamId && !allowedExamTypes.includes(examType) && (
+                    <option value={examType}>{examType}</option>
                   )}
+                  {allowedExamTypes.map((typeOpt) => (
+                    <option key={typeOpt} value={typeOpt}>
+                      {typeOpt}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

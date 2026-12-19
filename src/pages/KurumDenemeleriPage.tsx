@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
 import { useAccess } from '../contexts/useAccess'
 import type { ExamType, InstitutionExam } from '../types/database'
+import { ALL_EXAM_TYPES } from '../lib/examSections'
 import { normalizeExamName, suggestClusters } from '../lib/institutionExamsCore'
 import {
   findOrCreateInstitutionExam, linkExams, upsertInstitutionExam, deleteInstitutionExam, countLinkedExams, listInstitutionExams, listUnlinkedExams, type UnlinkedExam,
@@ -111,7 +112,7 @@ export default function KurumDenemeleriPage() {
         )}
         <label className="ie-field">Sınav türü
           <select value={examType} onChange={(e) => setExamType(e.target.value as ExamType)}>
-            <option value="TYT">TYT</option><option value="AYT">AYT</option><option value="LGS">LGS</option>
+            {ALL_EXAM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
         {msg && <div className={msg.ok ? 'alert alert-success' : 'alert alert-error'}>{msg.text}</div>}
