@@ -50,13 +50,23 @@ assert.deepEqual([w.sheet.rows[0].subjects[0].correct, w.sheet.rows[0].subjects[
 assert.ok(!p.warnings.some((x) => x.includes('satır 4') && x.includes('Tarih')))
 const dyb = [...R2]; dyb[2] = 20
 assert.ok(parseSheetRows('X', [HEADER, dyb], CAT, 'TYT').warnings.some((x) => x.includes('soru sayısından')))
-// negatif → hata
+// negatif D/Y/B → hata; negatif N (eksi net) → geçerli
 const neg = [...R2]; neg[2] = -1
 {
   const r = parseSheetRows('X', [HEADER, neg, R2], CAT, 'TYT')
   assert.deepEqual(r.errors, []) // satır hatası içe aktarmayı durdurmaz
   assert.ok(r.rowErrors.some((e) => e.includes('negatif')))
   assert.equal(r.sheet.rows.length, 1) // hatalı satır atlandı, diğeri devam
+}
+{
+  // 0 D, 3 Y, 4 B, -0.75 N (Kimya: sütun 2 + 8*4 = 34)
+  const negNet = [...R2]; negNet[34] = 0; negNet[35] = 3; negNet[36] = 4; negNet[37] = -0.75
+  const r = parseSheetRows('X', [HEADER, negNet], CAT, 'TYT')
+  assert.deepEqual(r.errors, [])
+  assert.deepEqual(r.rowErrors, [])
+  assert.deepEqual(r.warnings, [])
+  assert.equal(r.sheet.rows.length, 1)
+  assert.equal(r.sheet.rows[0].subjects.find((s) => s.exam_subject_id === id('Kimya'))!.excelNet, -0.75)
 }
 assert.equal(parseExcelDate('31.02.2026'), null); assert.equal(parseExcelDate('00.09.2026'), null); assert.equal(parseExcelDate('10.13.2026'), null)
 {

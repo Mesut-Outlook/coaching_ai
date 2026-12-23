@@ -100,7 +100,7 @@ export function parseSheetRows(
         if (isEmpty(v)) { num.push(null); continue }
         const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'))
         if (!Number.isFinite(n)) { rowErrors.push(`${sheetName} satır ${rowNo} ${subj.label}: sayı değil "${String(v)}"`); rowOk = false; num.push(null); continue }
-        if (n < 0) { rowErrors.push(`${sheetName} satır ${rowNo} ${subj.label} ${'DYBN'[i]}: negatif değer`); rowOk = false }
+        if (i < 3 && n < 0) { rowErrors.push(`${sheetName} satır ${rowNo} ${subj.label} ${'DYB'[i]}: negatif değer`); rowOk = false }
         num.push(n)
       }
       const [d, y, b, n] = num
